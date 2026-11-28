@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% import "labels.html" as ui %}
+{% block title %}{{ document.title }} — Semantic document{% endblock %}
+{% block content %}
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="/">Analyzer</a><span>/</span><a href="/?test_id={{ test_id }}">Test environment</a><span>/</span><span>Semantic document</span>
+</nav>
+<header class="page-heading"><div><span class="eyebrow">{{ ui.label(document.document_type) }}</span><h1>{{ document.title }}</h1></div></header>
+<section class="card">
+  <p><strong>{{ document.driver_display_name or document.driver_code or "Unknown driver" }}</strong> · {{ document.driver_code or "No driver code" }}</p>
+  <div class="document-content">{{ document.content }}</div>
+  <details><summary>Technical details and searchable metadata</summary><dl class="technical-grid">
+    <div><dt>Corpus</dt><dd><code>{{ corpus.corpus_id }}</code></dd></div>
+    <div><dt>Language</dt><dd>{{ document.language }}</dd></div>
+    <div><dt>Time range</dt><dd>{{ document.started_at or "—" }} — {{ document.ended_at or "—" }}</dd></div>
+    <div><dt>Local date</dt><dd>{{ document.local_date or "—" }}</dd></div>
+    <div><dt>Evidence quality</dt><dd>{{ document.evidence_quality or "Not specified" }}</dd></div>
+    <div><dt>Content checksum</dt><dd><code>{{ document.content_checksum }}</code></dd></div>
+    <div><dt>Estimated tokens</dt><dd>{{ document.content_tokens }}</dd></div>
+    <div><dt>Validity</dt><dd>{% if validity.corpus_valid %}Current{% else %}Stale: {{ validity.corpus_stale_reasons|join(", ") }}{% endif %}</dd></div>
+    <div><dt>Source events</dt><dd><code>{{ document.source_event_ids }}</code></dd></div>
+    <div><dt>Parent documents</dt><dd><code>{{ document.parent_document_ids }}</code></dd></div>
+  </dl>
+  <h2>Searchable metadata</h2>
+  <pre>{{ document.metadata|tojson(indent=2) }}</pre></details>
+</section>
+{% endblock %}

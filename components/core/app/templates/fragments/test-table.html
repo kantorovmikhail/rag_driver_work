@@ -1,0 +1,68 @@
+{% import "macros.html" as ui %}
+<section id="test-table-section" class="card test-table-card" {% if oob is defined %}hx-swap-oob="true"{% endif %}>
+  <div class="section-header">
+    <div>
+      <h2>Test environments</h2>
+      <span class="record-count">{{ total_tests }} total</span>
+    </div>
+    <label class="page-size-label">Rows
+      <select id="page-size-control" name="page_size" data-page-size
+        hx-get="/ui/tests/table"
+        hx-include="#test-table-section"
+        hx-target="#test-table-section"
+        hx-swap="outerHTML">
+        {% for size in [10,20,50,100] %}
+        <option value="{{ size }}" {% if test_page.page_size == size %}selected{% endif %}>{{ size }}</option>
+        {% endfor %}
+      </select>
+    </label>
+  </div>
+  <div class="table-scroll">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Name</th><th>Description</th><th>Status</th>
+          <th class="numeric">Drivers</th><th class="numeric">GPS points</th>
+          <th class="numeric">Revision</th><th>Created</th><th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for test in tests %}
+        <tr>
+          <td><a class="test-link" href="/tests/{{ test.id }}">{{ test.name }}</a></td>
+          <td class="description-cell">{{ test.description or "—" }}</td>
+          <td>{{ ui.status(test.status) }}</td>
+          <td class="numeric">{{ test.drivers|default(0) }}</td>
+          <td class="numeric">{{ test.observations|default(0) }}</td>
+          <td class="numeric">{{ test.dataset_revision }}</td>
+          <td><time data-iso="{{ test.created_at }}">{{ test.created_at }}</time></td>
+          <td>
+            <button type="button" class="button button-danger-quiet"
+              data-confirm-delete
+              hx-post="/ui/tests/{{ test.id }}/delete"
+              hx-vals='{"page": {{ test_page.page }}, "page_size": {{ test_page.page_size }}}'
+              hx-target="#operation-response"
+              hx-swap="none">Delete</button>
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="8"><div class="empty-state">No test environments.</div></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% set start = (test_page.page - 1) * test_page.page_size + 1 if test_page.total else 0 %}
+  {% set end = [test_page.page * test_page.page_size, test_page.total]|min %}
+  <div class="pagination">
+    <span class="pagination-range">Showing {{ start }}–{{ end }} of {{ test_page.total }}</span>
+    <nav class="pagination-controls" aria-label="Test environment pagination">
+      <button type="button" class="page-button" {% if test_page.page <= 1 %}disabled{% else %}hx-get="/ui/tests/table?page={{ test_page.page - 1 }}&page_size={{ test_page.page_size }}" hx-target="#test-table-section" hx-swap="outerHTML"{% endif %}>Previous</button>
+      {% for p in range(1, test_page.pages + 1) %}
+        {% if p <= 7 or p == test_page.pages or (p - test_page.page)|abs <= 2 %}
+        <button type="button" class="page-button {% if p == test_page.page %}active{% endif %}" {% if p == test_page.page %}aria-current="page"{% else %}hx-get="/ui/tests/table?page={{ p }}&page_size={{ test_page.page_size }}" hx-target="#test-table-section" hx-swap="outerHTML"{% endif %}>{{ p }}</button>
+        {% endif %}
+      {% endfor %}
+      <button type="button" class="page-button" {% if test_page.page >= test_page.pages %}disabled{% else %}hx-get="/ui/tests/table?page={{ test_page.page + 1 }}&page_size={{ test_page.page_size }}" hx-target="#test-table-section" hx-swap="outerHTML"{% endif %}>Next</button>
+    </nav>
+  </div>
+</section>

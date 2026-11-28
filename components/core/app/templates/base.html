@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}GPS Track RAG Assistant{% endblock %}</title>
+  <link rel="stylesheet" href="/static/design-system.css?v=20261127-080">
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <a class="brand" href="/" aria-label="GPS Track RAG Assistant home">
+        <span class="brand-mark">RAG</span>
+        <span class="brand-name">GPS Track RAG Assistant</span>
+      </a>
+      <nav class="main-nav" aria-label="Components">
+        <a class="nav-link active" href="{{ core_public_url }}/" aria-current="page">Core</a>
+        <a class="nav-link" href="{{ generator_public_url }}/" rel="noopener">Generator</a>
+        <a class="nav-link" href="{{ analyzer_public_url }}/" rel="noopener">Analyzer</a>
+        <a class="nav-link" href="{{ rag_public_url }}/{% if test is defined %}?test_id={{ test.id }}{% endif %}">RAG</a>
+        <span class="nav-link disabled" aria-disabled="true">Evaluation</span>
+      </nav>
+      <div class="component-label">Core</div>
+    </div>
+  </header>
+  <main class="app-main">
+    {% block notifications %}{% include "fragments/notifications.html" %}{% endblock %}
+    {% block content %}{% endblock %}
+  </main>
+  <div id="operation-response" hidden></div>
+  <div id="confirm-dialog" class="dialog-backdrop" hidden>
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title">
+      <h2 id="dialog-title">Confirm deletion</h2>
+      <p id="dialog-message">Delete this test environment?</p>
+      <div class="dialog-actions">
+        <button type="button" class="button button-secondary" data-dialog-cancel>Cancel</button>
+        <button type="button" class="button button-danger" data-dialog-confirm>Delete test</button>
+      </div>
+    </div>
+  </div>
+  <script src="/static/htmx.min.js?v=20261125"></script>
+  <script src="/static/app.js?v=20261125"></script>
+</body>
+</html>

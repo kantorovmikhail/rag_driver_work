@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gps-track-rag.local/schemas/test-environment.schema.json",
+  "title": "TestEnvironment",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "name", "schema_name", "status", "dataset_revision", "created_at", "updated_at"],
+  "properties": {
+    "id": {"type": "string", "format": "uuid"},
+    "name": {"type": "string", "minLength": 1, "maxLength": 100},
+    "description": {"type": ["string", "null"], "maxLength": 2000},
+    "schema_name": {"type": "string", "pattern": "^test_[0-9a-f]{32}$"},
+    "status": {"enum": ["CREATING", "EMPTY", "READY", "DELETING", "FAILED"]},
+    "dataset_revision": {"type": "integer", "minimum": 0},
+    "created_at": {"type": "string", "format": "date-time"},
+    "updated_at": {"type": "string", "format": "date-time"}
+  }
+}

@@ -1,0 +1,42 @@
+[
+  {
+    "accepted_observation_count": 182,
+    "average_estimated_movement_speed_kmh": 76.46552999408128,
+    "driver_id": "fa5a8d1f-4c0b-50a3-af58-9b3db4be01e5",
+    "estimated_observed_movement_distance_meters": 213020.2223085114,
+    "gps_outlier_count": 0,
+    "historical_end_at": "2026-01-05T03:01:09Z",
+    "historical_start_at": "2026-01-05T00:01:00Z",
+    "invalid_observation_count": 0,
+    "maximum_reliable_interval_speed_kmh": 85.01738805317838,
+    "movement_segment_count": 2,
+    "observation_gap_count": 0,
+    "observation_gap_duration_seconds": 0.0,
+    "observation_horizon_seconds": 10809.0,
+    "observation_interval_count": 181,
+    "observed_movement_duration_seconds": 10029.0,
+    "observed_stop_duration_seconds": 780.0,
+    "raw_observation_count": 182,
+    "sampling_estimate": {
+      "interval_count": 181,
+      "intervals_used": 181,
+      "limitations": [],
+      "maximum_interval_seconds": 60.0,
+      "median_interval_seconds": 60.0,
+      "minimum_interval_seconds": 9.0,
+      "quantiles_seconds": {
+        "p25": 60.0,
+        "p50": 60.0,
+        "p75": 60.0,
+        "p90": 60.0
+      },
+      "reliability": "HIGH",
+      "status": "ESTIMATED",
+      "variability_seconds": 0.0
+    },
+    "stop_count": 1,
+    "unknown_or_unreliable_duration_seconds": 0.0,
+    "unusable_interval_count": 0,
+    "usable_interval_count": 181
+  }
+]

@@ -1,0 +1,162 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gps-track-rag.local/schemas/generation-config.schema.json",
+  "title": "GenerationConfig",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["target_test_id", "start_at", "timezone", "driver_count", "gps_sampling_interval_seconds", "route", "driving_profile", "driving_rest_policy", "speed_limits", "gps_failures", "speeding", "positioning_error", "random_seed", "finish_condition", "generation_mode"],
+  "properties": {
+    "target_test_id": {"type": "string", "format": "uuid"},
+    "start_at": {"type": "string", "format": "date-time"},
+    "timezone": {"type": "string", "minLength": 1, "description": "IANA timezone name"},
+    "driver_count": {"type": "integer", "minimum": 1, "maximum": 10000},
+    "gps_sampling_interval_seconds": {"type": "integer", "minimum": 1},
+    "route": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type"],
+      "properties": {
+        "type": {"enum": ["PREDEFINED", "CUSTOM"]},
+        "route_id": {"type": "string"},
+        "waypoints": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "latitude", "longitude"],
+            "properties": {
+              "name": {"type": "string"},
+              "latitude": {"type": "number", "minimum": -90, "maximum": 90},
+              "longitude": {"type": "number", "minimum": -180, "maximum": 180}
+            }
+          }
+        }
+      }
+    },
+    "driving_profile": {"enum": ["CALM", "MODERATE", "AGGRESSIVE", "MIXED", "CUSTOM"]},
+    "custom_profile": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "target_speed_kmh": {"type": "number", "minimum": 0},
+        "acceleration_mps2": {"type": "number", "minimum": 0},
+        "deceleration_mps2": {"type": "number", "minimum": 0},
+        "speed_variability_kmh": {"type": "number", "minimum": 0},
+        "speeding_frequency_per_driving_hour": {"type": "number", "minimum": 0}
+      }
+    },
+    "profile_assignment": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "mode": {"enum": ["UNIFORM", "INDIVIDUAL", "RANDOM"], "default": "UNIFORM"},
+        "probabilities_percent": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "calm": {"type": "integer", "minimum": 0, "maximum": 100, "default": 30},
+            "moderate": {"type": "integer", "minimum": 0, "maximum": 100, "default": 50},
+            "aggressive": {"type": "integer", "minimum": 0, "maximum": 100, "default": 20}
+          },
+          "default": {"calm": 30, "moderate": 50, "aggressive": 20}
+        }
+      }
+    },
+    "driving_rest_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["max_continuous_driving_minutes", "minimum_break_minutes", "standard_daily_driving_minutes", "extended_daily_driving_minutes", "weekly_driving_minutes", "regular_daily_rest_minutes", "regular_weekly_rest_minutes", "allow_reduced_weekly_rest"],
+      "properties": {
+        "max_continuous_driving_minutes": {"type": "integer", "minimum": 1, "default": 270},
+        "minimum_break_minutes": {"type": "integer", "minimum": 1, "default": 45},
+        "split_break_15_plus_30_minutes": {"type": "boolean", "const": false, "default": false},
+        "standard_daily_driving_minutes": {"type": "integer", "minimum": 1, "default": 540},
+        "extended_daily_driving_minutes": {"type": "integer", "minimum": 1, "default": 600},
+        "max_extended_days_per_week": {"type": "integer", "minimum": 0, "maximum": 2, "default": 2},
+        "weekly_driving_minutes": {"type": "integer", "minimum": 1, "default": 3360},
+        "two_week_driving_minutes": {"type": "integer", "minimum": 1, "default": 5400},
+        "regular_daily_rest_minutes": {"type": "integer", "minimum": 1, "default": 660},
+        "split_daily_rest_180_plus_540_minutes": {"type": "boolean", "const": false, "default": false},
+        "regular_weekly_rest_minutes": {"type": "integer", "minimum": 1, "default": 2700},
+        "allow_reduced_weekly_rest": {"type": "boolean", "const": false},
+        "reduced_weekly_rest_minutes": {"type": "integer", "minimum": 1440, "default": 1440}
+      }
+    },
+    "speed_limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["motorway_kmh", "divided_road_kmh", "other_road_kmh", "urban_kmh"],
+      "properties": {
+        "motorway_kmh": {"type": "number", "minimum": 1},
+        "divided_road_kmh": {"type": "number", "minimum": 1},
+        "other_road_kmh": {"type": "number", "minimum": 1},
+        "urban_kmh": {"type": "number", "minimum": 1}
+      }
+    },
+    "gps_failures": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["frequency_per_driving_hour", "duration_seconds_min", "duration_seconds_max"],
+      "properties": {
+        "frequency_per_driving_hour": {"type": "number", "minimum": 0},
+        "duration_seconds_min": {"type": "integer", "minimum": 0},
+        "duration_seconds_max": {"type": "integer", "minimum": 0}
+      }
+    },
+    "speeding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["frequency_per_driving_hour", "duration_seconds_min", "duration_seconds_max", "magnitude_kmh"],
+      "properties": {
+        "frequency_per_driving_hour": {"type": "number", "minimum": 0},
+        "duration_seconds_min": {"type": "integer", "minimum": 1},
+        "duration_seconds_max": {"type": "integer", "minimum": 1},
+        "magnitude_kmh": {"type": "number", "minimum": 0}
+      }
+    },
+    "positioning_error": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["horizontal_error_meters", "include_stationary_variation"],
+      "properties": {
+        "horizontal_error_meters": {"type": "number", "minimum": 0},
+        "include_stationary_variation": {"type": "boolean"}
+      }
+    },
+    "random_seed": {"type": "integer", "minimum": 0},
+    "finish_condition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type"],
+      "properties": {
+        "type": {"enum": ["END_OF_ROUTE", "END_TIME", "TOTAL_DISTANCE_METERS"]},
+        "end_at": {"type": "string", "format": "date-time"},
+        "total_distance_meters": {"type": "number", "minimum": 1}
+      }
+    },
+    "generation_mode": {"enum": ["REPLACE", "APPEND"]},
+    "driver_overrides": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": ["driver_index"],
+        "properties": {
+          "driver_index": {"type": "integer", "minimum": 0},
+          "driving_profile": {"enum": ["CALM", "MODERATE", "AGGRESSIVE", "MIXED", "CUSTOM"]},
+          "custom_profile": {
+            "type": ["object", "null"],
+            "additionalProperties": false,
+            "properties": {
+              "target_speed_kmh": {"type": "number", "minimum": 0},
+              "acceleration_mps2": {"type": "number", "minimum": 0},
+              "deceleration_mps2": {"type": "number", "minimum": 0},
+              "speed_variability_kmh": {"type": "number", "minimum": 0},
+              "speeding_frequency_per_driving_hour": {"type": "number", "minimum": 0}
+            }
+          }
+        }
+      }
+    }
+  }
+}

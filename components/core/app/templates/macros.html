@@ -1,0 +1,11 @@
+{% macro status(value) -%}
+<span class="status status-{{ value|lower }}">{{ value|replace("_", " ")|title }}</span>
+{%- endmacro %}
+
+{% macro button(label, variant="primary", type="button", attrs="", icon="") -%}
+<button type="{{ type }}" class="button button-{{ variant }}" {{ attrs|safe }}>{{ icon }}{{ label }}</button>
+{%- endmacro %}
+
+{% macro notification() -%}
+<div id="notification" class="notification-region" aria-live="polite"></div>
+{%- endmacro %}

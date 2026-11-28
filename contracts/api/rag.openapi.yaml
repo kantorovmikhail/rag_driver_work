@@ -1,0 +1,487 @@
+openapi: 3.1.0
+info:
+  title: GPS Track RAG Retrieval and Embedding API
+  version: 0.1.0
+  description: Versioned embedding ingestion and synchronous exact cosine retrieval over explicitly selected current Analyzer corpora. Retrieval uses deterministic query understanding and does not call an LLM.
+servers:
+  - url: http://127.0.0.1:18083
+paths:
+  /health/live:
+    get:
+      operationId: ragLiveness
+      responses:
+        "200":
+          description: Process is live
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, service, version]
+                properties:
+                  status: {type: string, const: LIVE}
+                  service: {type: string, const: rag}
+                  version: {type: string}
+  /health/ready:
+    get:
+      operationId: ragReadiness
+      responses:
+        "200":
+          description: PostgreSQL and pgvector are ready
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ready, storage, embedding_provider]
+                properties:
+                  ready: {type: boolean, const: true}
+                  storage: {type: object, additionalProperties: true}
+                  embedding_provider: {type: object, additionalProperties: true}
+        "503": {$ref: "#/components/responses/Error"}
+  /api/v1/providers:
+    get:
+      operationId: listRagProviders
+      responses:
+        "200":
+          description: Configured provider metadata; performs no provider request
+          content:
+            application/json:
+              schema: {type: object}
+  /api/v1/embedding-models:
+    get:
+      operationId: listEmbeddingModels
+      description: May call the configured provider model-list endpoint when credentials are configured.
+      responses:
+        "200":
+          description: Capability-verified model list and optional provider discovery
+          content:
+            application/json:
+              schema: {type: object}
+  /api/v1/embeddings/defaults:
+    get:
+      operationId: getEmbeddingDefaults
+      responses:
+        "200":
+          description: Effective server defaults and limits; never includes API credentials
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [configuration, tokenizer, limits, credential_available]
+                properties:
+                  configuration: {$ref: "#/components/schemas/EmbeddingConfiguration"}
+                  tokenizer: {type: object}
+                  limits: {type: object}
+                  credential_available: {type: boolean}
+  /api/v1/embeddings/validate:
+    post:
+      operationId: validateEmbeddingConfiguration
+      description: Validates configuration locally and performs no external provider request.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/ValidateConfigurationRequest"}
+      responses:
+        "200":
+          description: Configuration is valid
+          content:
+            application/json:
+              schema: {type: object}
+        "422": {$ref: "#/components/responses/Error"}
+  /api/v1/tests:
+    get:
+      operationId: listRagTests
+      responses:
+        "200":
+          description: Test environments supplied by Core
+          content:
+            application/json:
+              schema: {type: object}
+  /api/v1/tests/{test_id}/corpora:
+    parameters:
+      - {$ref: "#/components/parameters/TestId"}
+    get:
+      operationId: listPublishedCorpora
+      responses:
+        "200":
+          description: Published Analyzer corpora and freshness
+          content:
+            application/json:
+              schema: {type: object}
+  /api/v1/tests/{test_id}/corpora/{corpus_id}/embedding-runs:
+    parameters:
+      - {$ref: "#/components/parameters/TestId"}
+      - {$ref: "#/components/parameters/CorpusId"}
+    post:
+      operationId: createEmbeddingRun
+      description: Explicitly schedules one Core-coordinated ingestion job. Per-request configuration may select only model_id and requested_dimensions. OPENAI_API_KEY, the provider endpoint and resource limits are server-controlled. An oversized corpus is rejected before job creation with DOCUMENT_LIMIT_EXCEEDED and the actual and configured counts.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/CreateEmbeddingRunRequest"}
+      responses:
+        "202":
+          description: Run registered or a compatible ready index reused
+          content:
+            application/json:
+              schema: {type: object}
+        "409": {$ref: "#/components/responses/Error"}
+        "422": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+  /api/v1/tests/{test_id}/embedding-runs:
+    parameters:
+      - {$ref: "#/components/parameters/TestId"}
+    get:
+      operationId: listEmbeddingRuns
+      parameters:
+        - {in: query, name: limit, schema: {type: integer, minimum: 1, maximum: 100, default: 50}}
+        - {in: query, name: offset, schema: {type: integer, minimum: 0, default: 0}}
+      responses:
+        "200":
+          description: Paginated run history with Core job status and source freshness
+          content:
+            application/json:
+              schema: {type: object}
+  /api/v1/tests/{test_id}/embedding-runs/{run_id}:
+    parameters:
+      - {$ref: "#/components/parameters/TestId"}
+      - {$ref: "#/components/parameters/RunId"}
+    get:
+      operationId: getEmbeddingRun
+      responses:
+        "200":
+          description: Run details and Core job progress
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/EmbeddingRun"}
+        "404": {$ref: "#/components/responses/Error"}
+  /api/v1/tests/{test_id}/embedding-runs/{run_id}/cancel:
+    parameters:
+      - {$ref: "#/components/parameters/TestId"}
+      - {$ref: "#/components/parameters/RunId"}
+    post:
+      operationId: cancelEmbeddingRun
+      responses:
+        "202": {description: Core cancellation requested}
+        "409": {$ref: "#/components/responses/Error"}
+  /api/v1/tests/{test_id}/embedding-indexes:
+    parameters:
+      - {$ref: "#/components/parameters/TestId"}
+    get:
+      operationId: listEmbeddingIndexes
+      responses:
+        "200":
+          description: Versioned embedding indexes with current-source compatibility
+          content:
+            application/json:
+              schema: {type: object}
+  /api/v1/tests/{test_id}/embedding-indexes/{index_id}:
+    parameters:
+      - {$ref: "#/components/parameters/TestId"}
+      - {in: path, name: index_id, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getEmbeddingIndex
+      responses:
+        "200":
+          description: Index details
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/EmbeddingIndex"}
+        "404": {$ref: "#/components/responses/Error"}
+  /api/v1/tests/{test_id}/retrieval/search:
+    parameters:
+      - {$ref: "#/components/parameters/TestId"}
+    post:
+      operationId: searchPublishedSemanticDocuments
+      description: >
+        Synchronously embeds the query using the selected READY index configuration and runs exact
+        PostgreSQL pgvector cosine search. The corpus and index are mandatory, current, and explicitly
+        selected. No LLM is called and no raw vectors are returned. Semantic mode is the default;
+        advanced mode enables deterministic date and document-type interpretation.
+        Ambiguous known driver names and unknown explicit driver UUIDs or codes require clarification.
+        Unrecognized names are not inferred and may leave the driver scope unrestricted.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/RetrievalSearchRequest"}
+      responses:
+        "200":
+          description: Ranked exact-cosine results and reproducibility diagnostics
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/RetrievalSearchResponse"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409":
+          description: Stale or incompatible source/index, or clarification is required
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Error"}
+        "422": {$ref: "#/components/responses/Error"}
+        "502": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+  /api/v1/tests/{test_id}/answers:
+    parameters:
+      - {$ref: "#/components/parameters/TestId"}
+    get:
+      operationId: listAnswerHistory
+      parameters:
+        - in: query
+          name: limit
+          schema: {type: integer, minimum: 1, maximum: 100, default: 50}
+      responses:
+        "200":
+          description: Recent answers saved for this test environment
+          content:
+            application/json:
+              schema: {type: object}
+    post:
+      operationId: createGroundedAnswer
+      description: >
+        Defaults to semantic retrieval and a schema-validated answer with request-local citations.
+        Advanced mode enables deterministic interpretation and supported structured calculations.
+        Ambiguous drivers and empty eligible sets do not call the generation provider.
+        A rejected unsupported speeding claim returns a deterministic insufficient-evidence
+        answer with grounding diagnostics, without another generation request.
+        Top-K is not complete evidence; Ground Truth is never available to RAG.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/RetrievalSearchRequest"}
+      responses:
+        "200":
+          description: Grounded answer, citations, provider usage, and limitations
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/AnswerResponse"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "422": {$ref: "#/components/responses/Error"}
+        "502": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+  /api/v1/tests/{test_id}/answers/{answer_id}:
+    parameters:
+      - {$ref: "#/components/parameters/TestId"}
+      - {in: path, name: answer_id, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getAnswerHistory
+      responses:
+        "200":
+          description: Previously saved answer
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/AnswerResponse"}
+        "404": {$ref: "#/components/responses/Error"}
+  /api/v1/llm/models:
+    get:
+      operationId: listGenerationModels
+      responses:
+        "200":
+          description: Server-side generation capability registry and provider model inventory
+          content:
+            application/json:
+              schema: {type: object}
+components:
+  parameters:
+    TestId:
+      in: path
+      name: test_id
+      required: true
+      schema: {type: string, format: uuid}
+    CorpusId:
+      in: path
+      name: corpus_id
+      required: true
+      schema: {type: string, format: uuid}
+    RunId:
+      in: path
+      name: run_id
+      required: true
+      schema: {type: string, format: uuid}
+  responses:
+    Error:
+      description: Request or dependency error
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [code, message]
+            properties:
+              code: {type: string}
+              message: {type: string}
+              details: {}
+              request_id: {type: [string, "null"]}
+  schemas:
+    EmbeddingConfiguration:
+      type: object
+      additionalProperties: false
+      required: [provider_id, model_id, requested_dimensions, batch_size, max_batch_tokens, max_document_tokens, request_timeout_seconds, retry_count, max_documents, distance_metric, input_construction_policy, input_construction_version, api_base_url]
+      properties:
+        provider_id: {type: string, const: openai}
+        model_id:
+          type: string
+          enum: [text-embedding-3-small, text-embedding-3-large, text-embedding-ada-002]
+        requested_dimensions: {type: integer, minimum: 1, maximum: 3072}
+        batch_size: {type: integer, minimum: 1, maximum: 2048}
+        max_batch_tokens: {type: integer, minimum: 1, maximum: 300000}
+        max_document_tokens: {type: integer, minimum: 1, maximum: 8192}
+        request_timeout_seconds: {type: integer, minimum: 1, maximum: 300}
+        retry_count: {type: integer, minimum: 0, maximum: 5}
+        max_documents: {type: integer, minimum: 1, maximum: 10000}
+        distance_metric: {type: string, const: cosine}
+        input_construction_policy: {type: string, const: content-only}
+        input_construction_version: {type: string, const: "1.0.0"}
+        api_base_url: {type: string, format: uri, pattern: "^https://"}
+    ValidateConfigurationRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        configuration:
+          type: object
+          additionalProperties: false
+          properties:
+            model_id: {type: string}
+            requested_dimensions: {type: integer, minimum: 1, maximum: 3072}
+    CreateEmbeddingRunRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        configuration:
+          type: object
+          additionalProperties: false
+          properties:
+            model_id: {type: string}
+            requested_dimensions: {type: integer, minimum: 1, maximum: 3072}
+    EmbeddingRun:
+      type: object
+      required: [embedding_run_id, core_job_id, embedding_index_id, corpus_id, status, publication_status]
+      properties:
+        embedding_run_id: {type: string, format: uuid}
+        core_job_id: {type: string, format: uuid}
+        embedding_index_id: {type: string, format: uuid}
+        corpus_id: {type: string, format: uuid}
+        status: {type: string, enum: [PENDING, RUNNING, COMPLETED, FAILED, CANCELLED]}
+        publication_status: {type: string, enum: [PENDING, PUBLISHED, REJECTED]}
+      additionalProperties: true
+    EmbeddingIndex:
+      type: object
+      required: [embedding_index_id, identity_checksum, corpus_id, status, distance_metric]
+      properties:
+        embedding_index_id: {type: string, format: uuid}
+        identity_checksum: {type: string, pattern: "^[0-9a-f]{64}$"}
+        corpus_id: {type: string, format: uuid}
+        status: {type: string, enum: [BUILDING, READY, FAILED, STALE]}
+        distance_metric: {type: string, const: cosine}
+      additionalProperties: true
+    RetrievalTimeRange:
+      type: object
+      additionalProperties: false
+      properties:
+        start_at: {type: string, format: date-time}
+        end_at: {type: string, format: date-time}
+      description: Timezone-aware ISO 8601 bounds, interpreted as a half-open interval.
+    RetrievalSearchRequest:
+      type: object
+      additionalProperties: false
+      required: [query, corpus_id, embedding_index_id]
+      properties:
+        query: {type: string, minLength: 1, maxLength: 4000}
+        corpus_id: {type: string, format: uuid}
+        embedding_index_id: {type: string, format: uuid}
+        top_k: {type: integer, minimum: 1, maximum: 100, default: 10}
+        query_mode:
+          type: string
+          enum: [semantic, advanced]
+          default: semantic
+          description: Semantic search by default; advanced enables deterministic interpretation and supported structured calculations.
+        driver_ids:
+          type: array
+          minItems: 1
+          maxItems: 20
+          uniqueItems: true
+          items: {type: string, format: uuid}
+        time_range: {$ref: "#/components/schemas/RetrievalTimeRange"}
+        document_types:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items:
+            type: string
+            enum: [MOVEMENT_SEGMENT, STOP_EVENT, OBSERVATION_GAP, GPS_OUTLIER, POSSIBLE_SPEEDING, CITY_VISIT, CITY_PROXIMITY, TRIP_SUMMARY, DAILY_SUMMARY, DRIVER_PERIOD_SUMMARY]
+        evidence_qualities:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items: {type: string, enum: [HIGH, MEDIUM, LOW, UNKNOWN]}
+        reference_timestamp: {type: string, format: date-time}
+    RetrievalSearchResponse:
+      type: object
+      required: [request_id, outcome, query, test_id, dataset_revision, corpus, embedding_index, retrieval_configuration, diagnostics, documents]
+      properties:
+        request_id: {type: string, format: uuid}
+        outcome: {type: string, const: COMPLETED}
+        query: {type: string}
+        test_id: {type: string, format: uuid}
+        dataset_revision: {type: integer, minimum: 0}
+        corpus: {type: object, additionalProperties: true}
+        embedding_index: {type: object, additionalProperties: true}
+        retrieval_configuration: {type: object, additionalProperties: true}
+        diagnostics: {type: object, additionalProperties: true}
+        documents:
+          type: array
+          items:
+            type: object
+            required: [rank, document_id, document_type, driver_id, title, content, cosine_distance, cosine_similarity, content_checksum]
+            properties:
+              rank: {type: integer, minimum: 1}
+              document_id: {type: string, format: uuid}
+              document_type: {type: string}
+              driver_id: {type: string, format: uuid}
+              title: {type: string}
+              content: {type: string}
+              cosine_distance: {type: number}
+              cosine_similarity: {type: number}
+              content_checksum: {type: string, pattern: "^[0-9a-f]{64}$"}
+              source_references: {type: object, additionalProperties: true}
+              parent_document_ids:
+                type: array
+                items: {type: string, format: uuid}
+            additionalProperties: true
+      additionalProperties: true
+    AnswerResponse:
+      type: object
+      required: [request_id, outcome, query, test_id, corpus, embedding_index, answer, citations, confidence, limitations, diagnostics, created_at]
+      properties:
+        request_id: {type: string, format: uuid}
+        outcome: {type: string, enum: [COMPLETED, NO_EVIDENCE, INSUFFICIENT_EVIDENCE]}
+        query: {type: string}
+        test_id: {type: string, format: uuid}
+        corpus: {type: object}
+        embedding_index: {type: object}
+        answer: {type: string}
+        citations: {type: array, items: {type: object}}
+        confidence: {type: string, enum: [LOW, MEDIUM, HIGH]}
+        limitations: {type: array, items: {type: string}}
+        diagnostics:
+          type: object
+          description: >
+            Execution diagnostics. New answers may include execution_path,
+            retrieved_documents with similarity scores, and context.evidence
+            containing the exact bounded evidence sent to the language model.
+            Grounding fallbacks use execution_path semantic_search_llm_grounding_fallback
+            and grounding_fallback with the rejection code, message, and cited document types.
+            Structured calculations and no-evidence answers do not fabricate
+            retrieval or generation data. Older saved answers can lack these fields.
+        created_at: {type: string, format: date-time}
+      additionalProperties: true
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code: {type: string}
+        message: {type: string}
+        details: {}
+        request_id: {type: [string, "null"]}
+      additionalProperties: true

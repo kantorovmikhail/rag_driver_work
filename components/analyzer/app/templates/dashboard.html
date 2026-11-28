@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% import "labels.html" as ui %}
+{% block title %}Analyzer dashboard — GPS Track RAG{% endblock %}
+{% block content %}
+<header class="page-heading">
+  <div>
+    <span class="eyebrow">Session 06.3 · Analysis and semantic evidence</span>
+    <h1>Analyzer dashboard</h1>
+    <p>Analyze complete raw GPS datasets, inspect persisted evidence, and select a compatible semantic corpus.</p>
+  </div>
+  <a class="button button-secondary" href="{{ core_public_url }}/">Core test environments</a>
+</header>
+
+<section class="card">
+  <form method="get" action="/" class="selection-form">
+    <label class="field" for="test_id">
+      <span>Test environment</span>
+      <select id="test_id" name="test_id" required>
+        <option value="">Select a test environment</option>
+        {% for test in tests %}
+        <option value="{{ test.id }}" {% if selected_test_id == test.id|string %}selected{% endif %}>
+          {{ test.name }} — {{ ui.label(test.status) }} — revision {{ test.dataset_revision }}
+        </option>
+        {% endfor %}
+      </select>
+    </label>
+    <button class="button button-primary" type="submit">Open test</button>
+  </form>
+</section>
+
+{% if selected_test %}
+<div class="test-heading">
+  <div>
+    <span class="eyebrow">Test environment</span>
+    <h2>{{ selected_test.name }}</h2>
+    <p>{{ selected_test.description or "No description." }}</p>
+    <p>
+      <a href="{{ core_public_url }}/tests/{{ selected_test.id }}">Core details</a>
+      · <a href="{{ generator_public_url }}/?test_id={{ selected_test.id }}">Generator</a>
+    </p>
+  </div>
+  <span class="status-badge">{{ ui.label(selected_test.status) }}</span>
+</div>
+<section class="stats-grid" aria-label="Dataset summary">
+  <article class="stat-card"><span class="stat-label">Dataset revision</span><strong class="stat-value">{{ selected_test.dataset_revision }}</strong></article>
+  <article class="stat-card"><span class="stat-label">Drivers</span><strong class="stat-value">{{ test_statistics.counts.users }}</strong></article>
+  <article class="stat-card"><span class="stat-label">Raw observations</span><strong class="stat-value">{{ test_statistics.counts.observations }}</strong></article>
+  <article class="stat-card"><span class="stat-label">Active corpus</span><strong class="stat-value">{{ "Selected" if active else "None" }}</strong></article>
+</section>
+
+{% if active %}
+<section class="card">
+  <div class="section-header"><div><h2>Active analysis and corpus</h2><p>Selection remains explicit; historical results are retained.</p></div></div>
+  <dl class="technical-grid">
+    <div><dt>Documents</dt><dd>{{ active.document_count }}</dd></div>
+    <div><dt>Validity</dt><dd>{% if active_validity and active_validity.corpus_valid %}Current{% else %}Stale{% if active_validity %}: {{ active_validity.corpus_stale_reasons|join(", ") }}{% endif %}{% endif %}. Revision {{ active.dataset_revision }}.</dd></div>
+  </dl>
+  <details><summary>Technical identifiers</summary><p>Analysis run: <code>{{ active.analysis_run_id }}</code></p><p>Collection: <code>{{ active.corpus_id }}</code></p><p>Checksum: <code>{{ active.corpus_checksum }}</code></p></details>
+  <a class="button button-secondary" href="/analysis-runs/{{ active.analysis_run_id }}?test_id={{ selected_test.id }}">Inspect active results</a>
+</section>
+{% endif %}
+
+<section class="card form-card">
+  <h2>Start analysis</h2>
+  <p>The job is Core-managed. Analysis runs in a worker process, separate from HTTP request handling.</p>
+  <form method="post" action="/ui/analysis">
+    <input type="hidden" name="test_id" value="{{ selected_test.id }}">
+    <div class="form-grid">
+      <label class="field"><span>Timezone</span><input name="timezone" value="{{ defaults.timezone }}" required></label>
+      <label class="field"><span>Stop radius (meters)</span><input name="stop_radius_meters" type="number" min="0.1" max="10000" step="0.1" value="{{ defaults.stop_detection.radius_meters }}" required></label>
+      <label class="field"><span>Minimum stop duration (seconds)</span><input name="stop_minimum_duration_seconds" type="number" min="1" max="604800" step="1" value="{{ defaults.stop_detection.minimum_duration_seconds }}" required></label>
+      <label class="field"><span>Semantic chunking strategy</span>
+        <select name="chunking_strategy_id">
+          <option value="hierarchical-baseline">Baseline — hierarchical-baseline 1.0.0</option>
+          <option value="hierarchical-enriched">Enriched — hierarchical-enriched 1.0.0</option>
+        </select>
+      </label>
+    </div>
+    <p class="muted">Baseline: "Compact descriptions of detected GPS events." Enriched: "Detailed descriptions including available speed measurements and geographic information."</p>
+    <label class="check-field"><input name="enable_geography" type="checkbox" value="true" {% if geographic_enabled %}checked{% endif %}> Enable optional Valhalla/OSM enrichment</label>
+    <p class="muted">Geographic coverage is evidence coverage, not validated accuracy. If reference data or routing is unavailable, the run records a warning and continues unless the policy requires enrichment.</p>
+    <button class="button button-primary" type="submit" {% if selected_test.status != "READY" %}disabled{% endif %}>Start analysis</button>
+  </form>
+</section>
+
+<section class="card">
+  <div class="section-header"><div><h2>Analysis history</h2><p>Previous completed runs and corpora remain available.</p></div></div>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Execution</th><th>Status</th><th>Revision</th><th>Config hash</th><th>Analyzer</th><th>Documents</th><th>Duration</th><th>Validity</th><th>Selection</th></tr></thead>
+    <tbody>
+      {% for run in runs %}
+      <tr>
+        <td><a href="/analysis-runs/{{ run.analysis_run_id }}?test_id={{ selected_test.id }}">{{ run.created_at }}</a><details><summary>Run ID</summary><code>{{ run.analysis_run_id }}</code></details></td>
+        <td>{{ ui.label(run.status) }}{% if run.progress_stage %}<br><small>{{ ui.label(run.progress_stage) }}</small>{% endif %}</td>
+        <td>{{ run.dataset_revision }}</td>
+        <td><details><summary>View hash</summary><code>{{ run.analysis_configuration_hash or "pending" }}</code></details></td>
+        <td>{{ run.analyzer_version }}</td>
+        <td>{{ run.result_statistics.document_count if run.result_statistics else "—" }}</td>
+        <td>{{ run.execution_duration_seconds if run.execution_duration_seconds is not none else "—" }}</td>
+        <td>{% if run.base_result_valid %}Base current{% else %}Base stale: {{ run.base_result_stale_reasons|join(", ") }}{% endif %}{% if run.corpora %}<br>{% if run.corpus_valid %}Corpus current{% else %}Corpus stale: {{ run.corpus_stale_reasons|join(", ") }}{% endif %}{% endif %}</td>
+        <td>{% if active and active.analysis_run_id == run.analysis_run_id %}Active{% else %}Inactive{% endif %}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="9">No analysis runs yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% else %}
+<section class="card"><p>Select a test environment to review its dataset revision and analysis history.</p></section>
+{% endif %}
+{% endblock %}

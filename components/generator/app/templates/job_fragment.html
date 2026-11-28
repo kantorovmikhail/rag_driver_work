@@ -1,0 +1,77 @@
+{% import "macros.html" as ui %}
+<section class="card">
+  <h2>Generation job</h2>
+  {{ ui.technical_id("Job ID", job.id) }}
+  <p><strong>Target:</strong> {{ test.name }}</p>
+  <p><a href="{{ core_public_url }}/tests/{{ test.id }}">Open Core test details</a></p>
+  <p><strong>Status:</strong> {{ ui.status(job.status) }}</p>
+  <progress max="100" value="{{ job.progress }}" aria-label="Generation progress"></progress>
+  <span>{{ job.progress }}%</span>
+  <p><strong>Stage:</strong> {{ ((job.result or {}).stage or "Waiting")|replace("_", " ")|title }}</p>
+  <p><strong>Last update:</strong> {{ job.heartbeat_at|readable_timestamp }}</p>
+  {% if job.error_details %}
+    {% set error = job.error_details %}
+    {% set details = error.details or {} %}
+    <section class="error job-error" role="alert">
+      <p>{{ error.message }}</p>
+      <details><summary>Technical error details</summary><p>Error code: <code>{{ error.code }}</code></p></details>
+      {% if details.stage %}<p><strong>Execution stage:</strong> {{ details.stage|replace("_", " ")|title }}</p>{% endif %}
+      {% if details.test_environment_id %}{{ ui.technical_id("Test environment ID", details.test_environment_id) }}{% endif %}
+      {% if details.route_snapshot_id %}{{ ui.technical_id("Route snapshot ID", details.route_snapshot_id) }}{% endif %}
+      {% if details.route_snapshot_checksum %}{{ ui.technical_id("Route snapshot checksum", details.route_snapshot_checksum) }}{% endif %}
+      {% if details.synthetic_driver_id %}
+        <p><strong>Driver:</strong> {{ details.driver_display_name or "Unknown driver" }}{% if details.driving_profile %} — {{ details.driving_profile|title }}{% endif %}</p>
+        {% if not details.driver_display_name %}{{ ui.technical_id("Driver ID", details.synthetic_driver_id) }}{% endif %}
+      {% endif %}
+      {% if details.validation_rule %}
+        <p><strong>Validation rule:</strong> {{ details.validation_rule|replace("_", " ")|title }}</p>
+        {% if details.actual_value is defined %}<p><strong>Actual:</strong> {{ details.actual_value }}{% if details.expected_or_allowed_value is defined %}; <strong>allowed:</strong> {{ details.expected_or_allowed_value }}{% endif %}</p>{% endif %}
+        {% if details.simulation_timestamp %}<p><strong>Simulation timestamp:</strong> {{ details.simulation_timestamp|readable_timestamp }}</p>{% endif %}
+      {% endif %}
+      {% if details.reason %}<p><strong>Reason:</strong> {{ details.reason }}</p>{% endif %}
+      {% if details.incomplete_drivers %}
+        <p><strong>Incomplete drivers:</strong></p>
+        <ul>{% for driver in details.incomplete_drivers %}
+          <li>{{ driver.driver_display_name or "Unknown driver" }}{% if driver.driving_profile %} — {{ driver.driving_profile|title }}{% endif %}{% if not driver.driver_display_name %}{{ ui.technical_id("Driver ID", driver.synthetic_driver_id) }}{% endif %}</li>
+        {% endfor %}</ul>
+      {% endif %}
+      {% if details.validation_errors %}
+        <details>
+          <summary>{{ details.validation_errors|length }} validation error(s)</summary>
+          <ul>{% for issue in details.validation_errors %}
+            <li>{{ issue.code|replace("_", " ")|title }} — {{ issue.message }}{% if issue.driver_id %}{{ ui.technical_id("Driver ID", issue.driver_id) }}{% endif %}</li>
+          {% endfor %}</ul>
+        </details>
+      {% endif %}
+      {% if error.request_id %}{{ ui.technical_id("Request ID", error.request_id) }}{% endif %}
+    </section>
+  {% endif %}
+  {% if job.status in ["PENDING","RUNNING","CANCELLING"] %}
+    <button hx-post="/api/v1/generation/jobs/{{ job.id }}/cancel" hx-swap="none">Cancel</button>
+  {% elif job.status == "COMPLETED" %}
+    <h3>Generation result</h3>
+    {% set r = job.result or {} %}
+    <dl>
+      <dt>Dataset revision</dt><dd>{{ r.dataset_revision }}</dd>
+      <dt>Drivers</dt><dd>{{ r.generated_driver_count }}</dd>
+      <dt>GPS observations</dt><dd>{{ r.gps_observation_count }}</dd>
+      <dt>Ground-truth events</dt><dd>{{ r.ground_truth_event_count }}</dd>
+      <dt>Historical range</dt><dd>{{ r.historical_start_at|readable_timestamp }} — {{ r.historical_end_at|readable_timestamp }}</dd>
+    </dl>
+    {% if r.driver_statistics %}
+      <h4>Per-driver results</h4>
+      <table>
+        <thead><tr><th>Driver</th><th>Profile</th><th>Completed</th><th>Observations</th><th>Elapsed seconds</th></tr></thead>
+        <tbody>{% for driver in r.driver_statistics %}
+          <tr>
+            <td>{{ driver.driver_code or "" }}{% if driver.driver_code and driver.display_name %} — {% endif %}{{ driver.display_name or "Unknown driver" }}{% if not driver.display_name %}{{ ui.technical_id("Driver ID", driver.driver_id) }}{% endif %}</td>
+            <td>{{ driver.profile|title }}</td>
+            <td>{{ "Yes" if driver.completed else "No" }}</td>
+            <td>{{ driver.observation_count }}</td>
+            <td>{{ driver.elapsed_seconds }}</td>
+          </tr>
+        {% endfor %}</tbody>
+      </table>
+    {% endif %}
+  {% endif %}
+</section>

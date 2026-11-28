@@ -1,0 +1,427 @@
+openapi: 3.1.0
+info:
+  title: GPS Track RAG Analyzer API
+  version: 0.1.0
+  description: Revision-bound GPS analysis, persisted results, and semantic corpus access.
+servers:
+  - url: http://127.0.0.1:18082/api/v1
+paths:
+  /health/live:
+    servers:
+      - url: http://127.0.0.1:18082
+    get:
+      operationId: analyzerLiveness
+      summary: Process liveness
+      responses:
+        "200":
+          description: Analyzer process is live.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, analyzer_version]
+                properties:
+                  status: {const: LIVE}
+                  analyzer_version: {type: string}
+  /health/ready:
+    servers:
+      - url: http://127.0.0.1:18082
+    get:
+      operationId: analyzerReadiness
+      summary: Required dependency readiness and optional geography status
+      responses:
+        "200":
+          description: Required services are ready; optional geography may be degraded.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Readiness"}
+        "503":
+          description: A required dependency is unavailable.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Readiness"}
+  /analysis/defaults:
+    get:
+      operationId: getAnalysisDefaults
+      summary: Read validated baseline configuration
+      responses:
+        "200":
+          description: Baseline analysis and enrichment options.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Defaults"}
+  /analysis/validate:
+    post:
+      operationId: validateAnalysisConfiguration
+      summary: Validate an effective analysis configuration without starting a job
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/AnalysisRequest"}
+      responses:
+        "200":
+          description: Configuration is valid.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [valid, analysis_configuration, geographic_enrichment, warnings]
+                properties:
+                  valid: {const: true}
+                  analysis_configuration: {$ref: "#/components/schemas/AnalysisConfiguration"}
+                  geographic_enrichment: {$ref: "#/components/schemas/GeographicOptions"}
+                  warnings: {type: array, items: {type: string}}
+        "422": {$ref: "#/components/responses/Validation"}
+  /tests/{test_id}/analysis-runs:
+    parameters:
+      - {$ref: "#/components/parameters/TestId"}
+    post:
+      operationId: startAnalysisRun
+      summary: Register a Core-managed job and schedule an isolated worker process
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/AnalysisRequest"}
+      responses:
+        "202":
+          description: Analysis job accepted.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [analysis_run_id, job_id, status, dataset_revision, status_url]
+                properties:
+                  analysis_run_id: {type: string, format: uuid}
+                  job_id: {type: string, format: uuid}
+                  status: {type: string, enum: [PENDING, RUNNING]}
+                  dataset_revision: {type: integer, minimum: 0}
+                  status_url: {type: string}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "409": {$ref: "#/components/responses/Conflict"}
+        "422": {$ref: "#/components/responses/Validation"}
+        "503": {$ref: "#/components/responses/Unavailable"}
+    get:
+      operationId: listAnalysisRuns
+      summary: List retained analysis runs
+      parameters:
+        - {$ref: "#/components/parameters/Page"}
+        - {$ref: "#/components/parameters/PageSize"}
+      responses:
+        "200":
+          description: Paginated historical runs with current validity information.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/PaginatedRuns"}
+  /tests/{test_id}/analysis-runs/{run_id}:
+    parameters:
+      - {$ref: "#/components/parameters/TestId"}
+      - {$ref: "#/components/parameters/RunId"}
+    get:
+      operationId: getAnalysisRun
+      summary: Read analysis run, Core job progress, statistics, and validity
+      responses:
+        "200":
+          description: Run details.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/AnalysisRun"}
+        "404": {$ref: "#/components/responses/NotFound"}
+  /tests/{test_id}/analysis-runs/{run_id}/cancel:
+    parameters:
+      - {$ref: "#/components/parameters/TestId"}
+      - {$ref: "#/components/parameters/RunId"}
+    post:
+      operationId: cancelAnalysisRun
+      summary: Request cancellation of an active run
+      responses:
+        "202":
+          description: Cancellation request accepted by Core.
+          content:
+            application/json:
+              schema: {type: object, required: [analysis_run_id, job], properties: {analysis_run_id: {type: string, format: uuid}, job: {type: object}}}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "409": {$ref: "#/components/responses/Conflict"}
+  /tests/{test_id}/analysis-runs/{run_id}/events:
+    parameters:
+      - {$ref: "#/components/parameters/TestId"}
+      - {$ref: "#/components/parameters/RunId"}
+      - {$ref: "#/components/parameters/Page"}
+      - {$ref: "#/components/parameters/PageSize"}
+      - {in: query, name: driver_id, schema: {type: string, format: uuid}}
+      - {in: query, name: event_type, schema: {type: string}}
+      - {in: query, name: start_at, schema: {type: string, format: date-time}}
+      - {in: query, name: end_at, schema: {type: string, format: date-time}}
+      - {in: query, name: evidence_quality, schema: {type: string}}
+    get:
+      operationId: listAnalyzedEvents
+      summary: Paginate persisted structured events
+      responses:
+        "200": {$ref: "#/components/responses/PaginatedItems"}
+  /tests/{test_id}/analysis-runs/{run_id}/trips:
+    parameters:
+      - {$ref: "#/components/parameters/TestId"}
+      - {$ref: "#/components/parameters/RunId"}
+      - {$ref: "#/components/parameters/Page"}
+      - {$ref: "#/components/parameters/PageSize"}
+      - {in: query, name: driver_id, schema: {type: string, format: uuid}}
+      - {in: query, name: start_at, schema: {type: string, format: date-time}}
+      - {in: query, name: end_at, schema: {type: string, format: date-time}}
+    get:
+      operationId: listAnalyzedTrips
+      summary: Paginate inferred trips
+      responses:
+        "200": {$ref: "#/components/responses/PaginatedItems"}
+  /tests/{test_id}/analysis-runs/{run_id}/summaries:
+    parameters:
+      - {$ref: "#/components/parameters/TestId"}
+      - {$ref: "#/components/parameters/RunId"}
+      - {$ref: "#/components/parameters/Page"}
+      - {$ref: "#/components/parameters/PageSize"}
+      - {in: query, name: driver_id, schema: {type: string, format: uuid}}
+      - {in: query, name: summary_type, schema: {type: string, enum: [DAILY, DRIVER_PERIOD]}}
+      - {in: query, name: local_date, schema: {type: string, format: date}}
+    get:
+      operationId: listAnalysisSummaries
+      summary: Paginate daily and driver-period summaries
+      responses:
+        "200": {$ref: "#/components/responses/PaginatedItems"}
+  /tests/{test_id}/analysis-runs/{run_id}/corpora:
+    parameters:
+      - {$ref: "#/components/parameters/TestId"}
+      - {$ref: "#/components/parameters/RunId"}
+    get:
+      operationId: listRunCorpora
+      summary: List published corpora associated with a run
+      responses:
+        "200":
+          description: Corpus records and freshness status.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, total]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [corpus, base_result_valid, corpus_valid, base_result_stale_reasons, corpus_stale_reasons]
+                      properties:
+                        corpus: {type: object}
+                        base_result_valid: {type: boolean}
+                        corpus_valid: {type: boolean}
+                        base_result_stale_reasons: {type: array, items: {type: string}}
+                        corpus_stale_reasons: {type: array, items: {type: string}}
+                        current_dataset_revision: {type: integer, minimum: 0}
+                        current_driver_identity_snapshot_checksum: {type: string, pattern: "^[0-9a-f]{64}$"}
+                  total: {type: integer}
+  /tests/{test_id}/corpora/{corpus_id}/documents:
+    parameters:
+      - {$ref: "#/components/parameters/TestId"}
+      - {$ref: "#/components/parameters/CorpusId"}
+      - {$ref: "#/components/parameters/Page"}
+      - {$ref: "#/components/parameters/PageSize"}
+      - {in: query, name: driver_id, schema: {type: string, format: uuid}}
+      - {in: query, name: document_type, schema: {type: string}}
+      - {in: query, name: event_type, schema: {type: string}}
+      - {in: query, name: start_at, schema: {type: string, format: date-time}}
+      - {in: query, name: end_at, schema: {type: string, format: date-time}}
+      - {in: query, name: local_date, schema: {type: string, format: date}}
+      - {in: query, name: evidence_quality, schema: {type: string}}
+      - {in: query, name: geographic_place, schema: {type: string, maxLength: 128}}
+    get:
+      operationId: listCorpusDocuments
+      summary: Paginated searchable document ingestion path for future RAG
+      responses:
+        "200": {$ref: "#/components/responses/PaginatedItems"}
+        "404": {$ref: "#/components/responses/NotFound"}
+  /tests/{test_id}/corpora/{corpus_id}/documents/{document_id}:
+    parameters:
+      - {$ref: "#/components/parameters/TestId"}
+      - {$ref: "#/components/parameters/CorpusId"}
+      - {in: path, name: document_id, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getCorpusDocument
+      summary: Read complete semantic document content and metadata
+      responses:
+        "200":
+          description: Persisted semantic document.
+          content:
+            application/json:
+              schema: {type: object, required: [document, corpus, validity], properties: {document: {type: object}, corpus: {type: object}, validity: {type: object}}}
+        "404": {$ref: "#/components/responses/NotFound"}
+  /tests/{test_id}/active-analysis:
+    parameters:
+      - {$ref: "#/components/parameters/TestId"}
+    get:
+      operationId: getActiveAnalysis
+      summary: Get the explicitly selected analysis and corpus with freshness
+      responses:
+        "200":
+          description: Active selection, or active false if none exists.
+          content:
+            application/json:
+              schema: {type: object, required: [active, selection], properties: {active: {type: boolean}, selection: {type: [object, "null"]}, validity: {type: object}}}
+    post:
+      operationId: selectActiveAnalysis
+      summary: Select a completed, currently compatible run and corpus
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [analysis_run_id, corpus_id]
+              properties:
+                analysis_run_id: {type: string, format: uuid}
+                corpus_id: {type: string, format: uuid}
+      responses:
+        "200":
+          description: Active selection updated.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [active, selection]
+                properties:
+                  active: {type: boolean, const: true}
+                  selection:
+                    type: object
+                    required: [analysis_run_id, corpus_id, selected_at]
+                    properties:
+                      analysis_run_id: {type: string, format: uuid}
+                      corpus_id: {type: string, format: uuid}
+                      selected_at: {type: string, format: date-time}
+        "409": {$ref: "#/components/responses/Conflict"}
+components:
+  parameters:
+    TestId:
+      in: path
+      name: test_id
+      required: true
+      schema: {type: string, format: uuid}
+    RunId:
+      in: path
+      name: run_id
+      required: true
+      schema: {type: string, format: uuid}
+    CorpusId:
+      in: path
+      name: corpus_id
+      required: true
+      schema: {type: string, format: uuid}
+    Page:
+      in: query
+      name: page
+      schema: {type: integer, minimum: 1, default: 1}
+    PageSize:
+      in: query
+      name: page_size
+      schema: {type: integer, minimum: 1, maximum: 100, default: 50}
+  schemas:
+    AnalysisConfiguration:
+      $ref: ../schemas/analysis-config.schema.json
+    GeographicOptions:
+      type: object
+      properties:
+        enabled: {type: boolean}
+        required: {type: boolean}
+      additionalProperties: false
+    AnalysisRequest:
+      type: object
+      properties:
+        analysis_configuration:
+          allOf: [{$ref: "#/components/schemas/AnalysisConfiguration"}]
+        geographic_enrichment:
+          $ref: "#/components/schemas/GeographicOptions"
+      additionalProperties: false
+    Defaults:
+      type: object
+      required: [analysis_configuration, geographic_enrichment, long_stop_threshold_minutes, maximum_page_size, analyzer_version]
+      properties:
+        analysis_configuration: {$ref: "#/components/schemas/AnalysisConfiguration"}
+        geographic_enrichment: {$ref: "#/components/schemas/GeographicOptions"}
+        long_stop_threshold_minutes: {type: integer, minimum: 1}
+        maximum_page_size: {type: integer, const: 100}
+        analyzer_version: {type: string}
+    AnalysisRun:
+      type: object
+      required: [analysis_run_id, job_id, dataset_revision, status, base_result_valid, corpus_valid]
+      properties:
+        analysis_run_id: {type: string, format: uuid}
+        job_id: {type: string, format: uuid}
+        dataset_revision: {type: integer, minimum: 0}
+        status: {type: string, enum: [PENDING, RUNNING, COMPLETED, FAILED, CANCELLED]}
+        progress_stage: {type: [string, "null"]}
+        input_observation_checksum: {type: [string, "null"], pattern: "^[0-9a-f]{64}$"}
+        driver_identity_snapshot_checksum: {type: [string, "null"], pattern: "^[0-9a-f]{64}$"}
+        analysis_configuration_hash: {type: string, pattern: "^[0-9a-f]{64}$"}
+        result_checksum: {type: [string, "null"], pattern: "^[0-9a-f]{64}$"}
+        result_statistics: {type: object}
+        provider_warnings: {type: array, items: {type: object}}
+        base_result_valid: {type: boolean}
+        base_result_stale_reasons: {type: array, items: {type: string}}
+        corpus_valid: {type: [boolean, "null"]}
+        corpus_stale_reasons: {type: array, items: {type: string}}
+        job: {type: [object, "null"]}
+    PaginatedRuns:
+      type: object
+      required: [items, total, page, page_size, pages]
+      properties:
+        items: {type: array, items: {$ref: "#/components/schemas/AnalysisRun"}}
+        total: {type: integer}
+        page: {type: integer}
+        page_size: {type: integer, maximum: 100}
+        pages: {type: integer}
+    Readiness:
+      type: object
+      required: [ready, status, dependencies, degraded]
+      properties:
+        ready: {type: boolean}
+        status: {type: string, enum: [READY, NOT_READY]}
+        dependencies: {type: object}
+        degraded: {type: boolean}
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code: {type: string}
+        message: {type: string}
+        details: {}
+        request_id: {type: [string, "null"]}
+  responses:
+    PaginatedItems:
+      description: Bounded stable-order page of authorized results.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [items, total, page, page_size, pages]
+            properties:
+              items: {type: array, items: {type: object}}
+              total: {type: integer}
+              page: {type: integer}
+              page_size: {type: integer, maximum: 100}
+              pages: {type: integer}
+    NotFound:
+      description: Authorized test, run, corpus, or document was not found.
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/Error"}
+    Conflict:
+      description: Job, source revision, or selection state conflicts.
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/Error"}
+    Validation:
+      description: Request or configuration validation failed.
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/Error"}
+    Unavailable:
+      description: Required service or worker capacity is unavailable.
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/Error"}

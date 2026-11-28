@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% import "labels.html" as ui %}
+{% block title %}Analysis run — Analyzer{% endblock %}
+{% block content %}
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="/">Analyzer</a><span>/</span><a href="/?test_id={{ test_id }}">Test environment</a><span>/</span><span>Analysis run</span>
+</nav>
+<header class="page-heading">
+  <div><span class="eyebrow">Persistent analysis result</span><h1>Analysis run</h1><details><summary>Run ID</summary><code>{{ run.analysis_run_id }}</code></details></div>
+  <span class="status-badge">{{ ui.label(run.status) }}</span>
+</header>
+<section class="card">
+  <details><summary>Technical details</summary><dl class="technical-grid">
+    <div><dt>Core job</dt><dd><a href="{{ core_public_url }}/ui/tests/{{ test_id }}/jobs"><code>{{ run.job_id }}</code></a></dd></div>
+    <div><dt>Progress stage</dt><dd>{{ run.progress_stage or "—" }}</dd></div>
+    <div><dt>Dataset revision</dt><dd>{{ run.dataset_revision }}</dd></div>
+    <div><dt>Analyzer version</dt><dd>{{ run.analyzer_version }}</dd></div>
+    <div><dt>Configuration hash</dt><dd><code>{{ run.analysis_configuration_hash or "pending" }}</code></dd></div>
+    <div><dt>Result checksum</dt><dd><code>{{ run.result_checksum or "pending" }}</code></dd></div>
+    <div><dt>Validity</dt><dd>{% if run.base_result_valid %}Current{% else %}Stale: {{ run.base_result_stale_reasons|join(", ") }}{% endif %}</dd></div>
+    {% if run.error_details %}<div><dt>Failure details</dt><dd><pre>{{ run.error_details|tojson(indent=2) }}</pre></dd></div>{% endif %}
+  </dl></details>
+  {% if run.status in ["PENDING", "RUNNING"] %}
+  <form method="post" action="/ui/analysis-runs/{{ run.analysis_run_id }}/cancel">
+    <input type="hidden" name="test_id" value="{{ test_id }}">
+    <button class="button button-danger" type="submit">Request cancellation</button>
+  </form>
+  {% endif %}
+</section>
+
+{% if run.result_statistics %}
+<section class="stats-grid" aria-label="Persisted analysis statistics">
+  <article class="stat-card"><span class="stat-label">Drivers analyzed</span><strong class="stat-value">{{ run.result_statistics.dataset.successfully_analyzed_driver_count }}</strong></article>
+  <article class="stat-card"><span class="stat-label">Raw observations</span><strong class="stat-value">{{ run.result_statistics.dataset.total_raw_observations }}</strong></article>
+  <article class="stat-card"><span class="stat-label">Events</span><strong class="stat-value">{{ run.result_statistics.dataset.detected_events_by_type.values()|sum }}</strong></article>
+  <article class="stat-card"><span class="stat-label">Inferred trips</span><strong class="stat-value">{{ run.result_statistics.trip_count }}</strong></article>
+  <article class="stat-card"><span class="stat-label">Semantic documents</span><strong class="stat-value">{{ run.result_statistics.document_count }}</strong></article>
+  <article class="stat-card"><span class="stat-label">Estimated tokens</span><strong class="stat-value">{{ run.result_statistics.estimated_token_count }}</strong></article>
+</section>
+<section class="card">
+  <h2>Event counts by type</h2>
+  <ul class="metric-list">{% for event_type, count in run.result_statistics.dataset.detected_events_by_type.items() %}<li><strong>{{ ui.label(event_type) }}</strong><span>{{ count }}</span></li>{% endfor %}</ul>
+  {% if run.result_statistics.geographic.enabled %}
+  <p>Geographic match coverage: {{ run.result_statistics.geographic.match_coverage or 0 }}. Explicit speed-limit coverage: {{ run.result_statistics.geographic.explicit_speed_limit_coverage or 0 }}. Coverage is not accuracy.</p>
+  {% else %}<p>Geographic enrichment was disabled for this run.</p>{% endif %}
+  {% if run.provider_warnings %}<h3>Provider warnings</h3><ul>{% for warning in run.provider_warnings %}<li><strong>{{ warning.code }}</strong>: {{ warning.message }}</li>{% endfor %}</ul>{% endif %}
+</section>
+{% endif %}
+
+<section class="card">
+  <h2>Published corpora</h2>
+  {% for item in corpora %}
+  <article class="corpus-card">
+    <dl class="technical-grid">
+      <div><dt>Strategy</dt><dd>{{ item.chunking_strategy_id }} {{ item.chunking_strategy_version }}</dd></div>
+      <div><dt>Documents / estimated tokens</dt><dd>{{ item.document_count }} / {{ item.estimated_token_count }}</dd></div>
+    </dl>
+    <details><summary>Collection technical details</summary><p>Collection ID: <code>{{ item.corpus_id }}</code></p><p>Checksum: <code>{{ item.corpus_checksum }}</code></p></details>
+    <a class="button button-secondary" href="/api/v1/tests/{{ test_id }}/corpora/{{ item.corpus_id }}/documents">Browse corpus documents</a>
+    <form class="inline-form" method="post" action="/ui/active-analysis">
+      <input type="hidden" name="test_id" value="{{ test_id }}">
+      <input type="hidden" name="analysis_run_id" value="{{ run.analysis_run_id }}">
+      <input type="hidden" name="corpus_id" value="{{ item.corpus_id }}">
+      <button class="button button-primary" type="submit">Make active</button>
+    </form>
+  </article>
+  {% else %}<p>No corpus has been published for this run yet.</p>{% endfor %}
+</section>
+
+{% if run.status == "COMPLETED" %}
+<section class="card">
+  <h2>Persisted events <small>({{ events.total }})</small></h2>
+  <div class="table-wrap"><table><thead><tr><th>Driver</th><th>Type</th><th>Start</th><th>End</th><th>Duration (s)</th><th>Evidence</th></tr></thead><tbody>
+    {% for row in events["items"] %}<tr><td>{{ ui.driver(row.driver_id, drivers|default({})) }}</td><td>{{ ui.label(row.event_type) }}</td><td>{{ row.started_at }}</td><td>{{ row.ended_at }}</td><td>{{ row.duration_seconds }}</td><td>{{ ui.label(row.evidence_quality) }}</td></tr>
+    {% else %}<tr><td colspan="6">No persisted events.</td></tr>{% endfor %}
+  </tbody></table></div>
+</section>
+<section class="card">
+  <h2>Persisted trips <small>({{ trips.total }})</small></h2>
+  <div class="table-wrap"><table><thead><tr><th>Driver</th><th>Start</th><th>End</th><th>Movement distance (m)</th></tr></thead><tbody>
+    {% for row in trips["items"] %}<tr><td>{{ ui.driver(row.driver_id, drivers|default({})) }}</td><td>{{ row.started_at }}</td><td>{{ row.ended_at }}</td><td>{{ row.payload.movement_distance_meters }}</td></tr>
+    {% else %}<tr><td colspan="4">No inferred trips.</td></tr>{% endfor %}
+  </tbody></table></div>
+</section>
+<section class="card">
+  <h2>Persisted summaries <small>({{ summaries.total }})</small></h2>
+  <div class="table-wrap"><table><thead><tr><th>Type</th><th>Driver</th><th>Date</th><th>Start</th><th>End</th></tr></thead><tbody>
+    {% for row in summaries["items"] %}<tr><td>{{ ui.label(row.summary_type) }}</td><td>{{ ui.driver(row.driver_id, drivers|default({})) }}</td><td>{{ row.local_date or "—" }}</td><td>{{ row.started_at }}</td><td>{{ row.ended_at }}</td></tr>
+    {% else %}<tr><td colspan="5">No summaries.</td></tr>{% endfor %}
+  </tbody></table></div>
+</section>
+<section class="card">
+  <h2>Semantic documents <small>({{ documents.total }})</small></h2>
+  {% for document in documents["items"] %}
+  <article class="document-preview">
+    <h3><a href="/documents/{{ document.document_id }}?test_id={{ test_id }}&amp;corpus_id={{ corpora[0].corpus_id }}">{{ document.title }}</a></h3>
+    <p><strong>{{ document.driver_display_name or document.driver_code or "Unknown driver" }}</strong> · {{ ui.label(document.document_type) }} · {{ document.local_date or "—" }}</p>
+    <p>{{ document.content }}</p>
+    <small>Estimated tokens {{ document.content_tokens }}</small><details><summary>Document checksum</summary><code>{{ document.content_checksum }}</code></details>
+  </article>
+  {% else %}<p>No semantic documents.</p>{% endfor %}
+</section>
+{% endif %}
+{% endblock %}

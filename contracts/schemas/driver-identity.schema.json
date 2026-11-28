@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/schemas/driver-identity.schema.json",
+  "title": "DriverIdentity",
+  "type": "object",
+  "properties": {
+    "driver_id": {"type": "string", "format": "uuid"},
+    "first_name": {"type": ["string", "null"]},
+    "last_name": {"type": ["string", "null"]},
+    "display_name": {"type": ["string", "null"]},
+    "driver_code": {
+      "type": ["string", "null"],
+      "pattern": "^DR-[0-9]{3,}$"
+    }
+  },
+  "required": ["driver_id", "first_name", "last_name", "display_name", "driver_code"],
+  "additionalProperties": false
+}

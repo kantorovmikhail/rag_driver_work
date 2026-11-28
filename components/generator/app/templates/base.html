@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Generator{% endblock %}</title>
+  <link rel="stylesheet" href="/static/design-system.css?v=20261127-080">
+  <link rel="stylesheet" href="/static/generator.css?v=20261127-080">
+  <script src="/static/htmx.min.js?v=20261125"></script>
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <a class="brand" href="{{ generator_public_url }}/" aria-label="GPS Track RAG home">
+        <span class="brand-mark">RAG</span>
+        <span class="brand-name">GPS Track RAG Assistant</span>
+      </a>
+      <nav class="main-nav" aria-label="Components">
+        <a class="nav-link" href="{{ core_public_url }}/">Core</a>
+        <a class="nav-link active" href="{{ generator_public_url }}/" aria-current="page">Generator</a>
+        <a class="nav-link" href="{{ analyzer_public_url }}/{% if selected_test_id is defined and selected_test_id %}?test_id={{ selected_test_id }}{% endif %}">Analyzer</a>
+        <a class="nav-link" href="{{ rag_public_url }}/{% if selected_test_id is defined and selected_test_id %}?test_id={{ selected_test_id }}{% endif %}">RAG</a>
+        <span class="nav-link disabled" aria-disabled="true">Evaluation</span>
+      </nav>
+      <div class="component-label">Generator</div>
+    </div>
+  </header>
+  <main class="app-main">
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

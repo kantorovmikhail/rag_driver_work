@@ -1,0 +1,185 @@
+[
+  {
+    "dataset_revision": 1,
+    "overall_valid": true,
+    "privileged_ground_truth_report": {
+      "event_type_counts": {
+        "CITY_ENTRY": 1,
+        "CITY_EXIT": 1,
+        "DRIVING": 2,
+        "SHORT_STOP": 1,
+        "TRIP_END": 1,
+        "TRIP_START": 1
+      },
+      "future_generation_runs": 0,
+      "invalid_event_durations": 0,
+      "invalid_event_references": 0,
+      "orphan_event_drivers": 0,
+      "rest_policy_replay": "not_performed",
+      "route_checksum_errors": [],
+      "schema_errors": [],
+      "valid": true
+    },
+    "raw_data_report": {
+      "counts": {
+        "generation_runs": 1,
+        "ground_truth_events": 7,
+        "observations": 182,
+        "route_snapshots": 1,
+        "users": 1
+      },
+      "duplicate_observation_keys": 0,
+      "invalid_coordinates": 0,
+      "missing_required_columns": {},
+      "observation_time_range": {
+        "first": "2026-01-05T00:01:00+00:00",
+        "last": "2026-01-05T03:01:09+00:00"
+      },
+      "orphan_observations": 0,
+      "valid": true
+    },
+    "read_only": true,
+    "status": "READY",
+    "test_id": "e2077e75-6a2d-44d9-b469-e4a24f956fad"
+  },
+  {
+    "dataset_revision": 1,
+    "overall_valid": true,
+    "privileged_ground_truth_report": {
+      "event_type_counts": {
+        "BREAK": 10,
+        "CITY_ENTRY": 8,
+        "CITY_EXIT": 6,
+        "DAILY_REST": 4,
+        "DRIVING": 49,
+        "GPS_FAILURE": 50,
+        "SHORT_STOP": 33,
+        "TRIP_END": 2,
+        "TRIP_START": 2
+      },
+      "future_generation_runs": 0,
+      "invalid_event_durations": 0,
+      "invalid_event_references": 0,
+      "orphan_event_drivers": 0,
+      "rest_policy_replay": "not_performed",
+      "route_checksum_errors": [],
+      "schema_errors": [],
+      "valid": true
+    },
+    "raw_data_report": {
+      "counts": {
+        "generation_runs": 1,
+        "ground_truth_events": 164,
+        "observations": 4418,
+        "route_snapshots": 1,
+        "users": 2
+      },
+      "duplicate_observation_keys": 0,
+      "invalid_coordinates": 0,
+      "missing_required_columns": {},
+      "observation_time_range": {
+        "first": "2026-01-05T00:00:30+00:00",
+        "last": "2026-01-07T07:42:13+00:00"
+      },
+      "orphan_observations": 0,
+      "valid": true
+    },
+    "read_only": true,
+    "status": "READY",
+    "test_id": "13b04aa9-3c9f-4310-b6c2-5f8e94bbee5a"
+  },
+  {
+    "dataset_revision": 1,
+    "overall_valid": true,
+    "privileged_ground_truth_report": {
+      "event_type_counts": {
+        "BREAK": 10,
+        "CITY_ENTRY": 8,
+        "CITY_EXIT": 6,
+        "DAILY_REST": 4,
+        "DRIVING": 46,
+        "SHORT_STOP": 30,
+        "SPEEDING": 62,
+        "TRIP_END": 2,
+        "TRIP_START": 2
+      },
+      "future_generation_runs": 0,
+      "invalid_event_durations": 0,
+      "invalid_event_references": 0,
+      "orphan_event_drivers": 0,
+      "rest_policy_replay": "not_performed",
+      "route_checksum_errors": [],
+      "schema_errors": [],
+      "valid": true
+    },
+    "raw_data_report": {
+      "counts": {
+        "generation_runs": 1,
+        "ground_truth_events": 170,
+        "observations": 12813,
+        "route_snapshots": 1,
+        "users": 2
+      },
+      "duplicate_observation_keys": 0,
+      "invalid_coordinates": 0,
+      "missing_required_columns": {},
+      "observation_time_range": {
+        "first": "2026-01-05T00:00:30+00:00",
+        "last": "2026-01-07T05:34:42+00:00"
+      },
+      "orphan_observations": 0,
+      "valid": true
+    },
+    "read_only": true,
+    "status": "READY",
+    "test_id": "cdca4cb8-0dbe-4ce5-888b-a2c4ba4635d6"
+  },
+  {
+    "dataset_revision": 1,
+    "overall_valid": true,
+    "privileged_ground_truth_report": {
+      "event_type_counts": {
+        "BREAK": 37,
+        "CITY_ENTRY": 12,
+        "CITY_EXIT": 9,
+        "DAILY_REST": 18,
+        "DRIVING": 166,
+        "GPS_FAILURE": 78,
+        "SHORT_STOP": 105,
+        "SPEEDING": 70,
+        "TRIP_END": 3,
+        "TRIP_START": 3,
+        "WEEKLY_REST": 3
+      },
+      "future_generation_runs": 0,
+      "invalid_event_durations": 0,
+      "invalid_event_references": 0,
+      "orphan_event_drivers": 0,
+      "rest_policy_replay": "not_performed",
+      "route_checksum_errors": [],
+      "schema_errors": [],
+      "valid": true
+    },
+    "raw_data_report": {
+      "counts": {
+        "generation_runs": 1,
+        "ground_truth_events": 504,
+        "observations": 23754,
+        "route_snapshots": 1,
+        "users": 3
+      },
+      "duplicate_observation_keys": 0,
+      "invalid_coordinates": 0,
+      "missing_required_columns": {},
+      "observation_time_range": {
+        "first": "2026-01-05T00:01:00+00:00",
+        "last": "2026-01-12T23:23:33+00:00"
+      },
+      "orphan_observations": 0,
+      "valid": true
+    },
+    "read_only": true,
+    "status": "READY",
+    "test_id": "3844e05d-79bd-4a8e-bacc-797fbf48af15"
+  }
+]

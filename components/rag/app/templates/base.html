@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {% if running %}<meta http-equiv="refresh" content="10">{% endif %}
+  <title>{% block title %}RAG Embeddings — GPS Track RAG{% endblock %}</title>
+  <link rel="stylesheet" href="/static/design-system.css?v=20261127-081">
+</head>
+<body class="rag-app">
+  <header class="app-header">
+    <div class="header-inner">
+      <a class="brand" href="/" aria-label="RAG Embeddings home">
+        <span class="brand-mark">RAG</span>
+        <span class="brand-name">GPS Track RAG Assistant</span>
+      </a>
+      <nav class="main-nav" aria-label="Components">
+        <a class="nav-link" href="{{ core_public_url }}/">Core</a>
+        <a class="nav-link" href="{{ generator_public_url }}/">Generator</a>
+        <a class="nav-link" href="{{ analyzer_public_url }}/{% if selected_test_id %}?test_id={{ selected_test_id }}{% endif %}">Analyzer</a>
+        <a class="nav-link {% if request.url.path == '/' %}active{% endif %}" href="/">RAG embeddings</a>
+        <a class="nav-link {% if request.url.path == '/retrieval' %}active{% endif %}" href="/retrieval{% if selected_test_id %}?test_id={{ selected_test_id }}{% endif %}">Retrieval inspection</a>
+        <a class="nav-link {% if request.url.path == '/assistant' %}active{% endif %}" href="/assistant{% if selected_test_id %}?test_id={{ selected_test_id }}{% endif %}">RAG Assistant</a>
+        <span class="nav-link disabled" aria-disabled="true">Evaluation</span>
+      </nav>
+      <div class="component-label">RAG</div>
+    </div>
+  </header>
+  <main class="app-main">
+    {% if notice %}<section class="card" role="status"><p>{{ notice }}</p></section>{% endif %}
+    {% if dependency_error %}<section class="card" role="alert"><p>{{ dependency_error }}</p></section>{% endif %}
+    {% block content %}{% endblock %}
+  </main>
+  {% block content_scripts %}{% endblock %}
+</body>
+</html>

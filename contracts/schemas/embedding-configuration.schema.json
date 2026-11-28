@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/schemas/embedding-configuration.schema.json",
+  "title": "EmbeddingConfiguration",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "provider_id": {"type": "string", "const": "openai"},
+    "model_id": {
+      "type": "string",
+      "enum": [
+        "text-embedding-3-small",
+        "text-embedding-3-large",
+        "text-embedding-ada-002"
+      ]
+    },
+    "requested_dimensions": {"type": "integer", "minimum": 1, "maximum": 3072},
+    "batch_size": {"type": "integer", "minimum": 1, "maximum": 2048},
+    "max_batch_tokens": {"type": "integer", "minimum": 1, "maximum": 300000},
+    "max_document_tokens": {"type": "integer", "minimum": 1, "maximum": 8192},
+    "request_timeout_seconds": {"type": "integer", "minimum": 1, "maximum": 300},
+    "retry_count": {"type": "integer", "minimum": 0, "maximum": 5},
+    "max_documents": {"type": "integer", "minimum": 1, "maximum": 10000},
+    "distance_metric": {"type": "string", "const": "cosine"},
+    "input_construction_policy": {"type": "string", "const": "content-only"},
+    "input_construction_version": {"type": "string", "const": "1.0.0"},
+    "api_base_url": {
+      "type": "string",
+      "format": "uri",
+      "pattern": "^https://",
+      "description": "Server-controlled HTTPS endpoint; never accepted as a per-request override."
+    }
+  },
+  "required": [
+    "provider_id",
+    "model_id",
+    "requested_dimensions",
+    "batch_size",
+    "max_batch_tokens",
+    "max_document_tokens",
+    "request_timeout_seconds",
+    "retry_count",
+    "max_documents",
+    "distance_metric",
+    "input_construction_policy",
+    "input_construction_version",
+    "api_base_url"
+  ]
+}

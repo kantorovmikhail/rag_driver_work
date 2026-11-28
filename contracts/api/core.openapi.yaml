@@ -1,0 +1,778 @@
+openapi: 3.1.0
+info:
+  title: GPS Track RAG Core API
+  version: 1.0.0
+  description: Control-plane contract for infrastructure, test environments, statistics, and jobs.
+servers:
+  - url: http://127.0.0.1:18080/api/v1
+paths:
+  /health/live:
+    servers:
+      - url: http://127.0.0.1:18080
+    get:
+      summary: Liveness
+      operationId: coreLiveness
+      responses:
+        "200":
+          description: Process is live
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Status"}
+  /health/ready:
+    servers:
+      - url: http://127.0.0.1:18080
+    get:
+      summary: Readiness
+      operationId: coreReadiness
+      responses:
+        "200":
+          description: Core is ready
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Readiness"}
+        "503":
+          description: Core or required infrastructure is not ready
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Error"}
+  /infrastructure/status:
+    get:
+      summary: Infrastructure status
+      operationId: getInfrastructureStatus
+      responses:
+        "200":
+          description: Current infrastructure and migration status
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/InfrastructureStatus"}
+  /tests:
+    get:
+      summary: List test environments
+      operationId: listTests
+      parameters:
+        - {in: query, name: status, required: false, schema: {enum: [CREATING, EMPTY, READY, DELETING, FAILED]}}
+        - {in: query, name: limit, required: false, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}
+        - {in: query, name: cursor, required: false, schema: {type: string}}
+      responses:
+        "200":
+          description: Test environment list
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/TestList"}
+    post:
+      summary: Create test environment
+      operationId: createTest
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/CreateTestRequest"}
+      responses:
+        "202":
+          description: Test creation started
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/TestEnvironment"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "409": {$ref: "#/components/responses/Conflict"}
+        "422": {$ref: "#/components/responses/Validation"}
+  /tests/{test_id}:
+    parameters:
+      - {in: path, name: test_id, required: true, schema: {type: string, format: uuid}}
+    get:
+      summary: Get test details
+      operationId: getTest
+      responses:
+        "200":
+          description: Test details
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/TestEnvironment"}
+        "404": {$ref: "#/components/responses/NotFound"}
+    delete:
+      summary: Delete test environment
+      operationId: deleteTest
+      parameters:
+        - {in: query, name: confirmation, required: true, schema: {type: boolean, const: true}}
+      responses:
+        "202":
+          description: Deletion started
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Status"}
+        "409":
+          description: Active lock prevents deletion
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Error"}
+        "404": {$ref: "#/components/responses/NotFound"}
+  /tests/{test_id}/statistics:
+    get:
+      summary: Test statistics
+      operationId: getTestStatistics
+      parameters:
+        - {in: path, name: test_id, required: true, schema: {type: string, format: uuid}}
+      responses:
+        "200":
+          description: Counts and dataset status
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/TestStatistics"}
+        "404": {$ref: "#/components/responses/NotFound"}
+  /tests/{test_id}/gps/drivers:
+    get:
+      summary: List drivers and raw GPS time coverage for the active dataset
+      operationId: listGpsDrivers
+      parameters:
+        - {in: path, name: test_id, required: true, schema: {type: string, format: uuid}}
+      responses:
+        "200":
+          description: Active dataset revision and its drivers
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/GPSDriversResponse"}
+        "404": {$ref: "#/components/responses/NotFound"}
+  /tests/{test_id}/drivers:
+    get:
+      summary: Read the nonprivileged driver identity directory for a test environment
+      operationId: listTestDrivers
+      parameters:
+        - {in: path, name: test_id, required: true, schema: {type: string, format: uuid}}
+      responses:
+        "200":
+          description: Driver identities in the selected test environment
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/DriverDirectoryResponse"}
+        "404": {$ref: "#/components/responses/NotFound"}
+  /tests/{test_id}/gps/tracks:
+    get:
+      summary: Read bounded, ordered raw GPS observations for selected drivers
+      operationId: getGpsTracks
+      parameters:
+        - {in: path, name: test_id, required: true, schema: {type: string, format: uuid}}
+        - in: query
+          name: driver_id
+          required: true
+          style: form
+          explode: true
+          schema: {type: array, minItems: 1, maxItems: 20, items: {type: string, format: uuid}}
+        - {in: query, name: start_at, required: false, schema: {type: string, format: date-time}}
+        - {in: query, name: end_at, required: false, schema: {type: string, format: date-time}}
+        - {in: query, name: dataset_revision, required: false, schema: {type: integer, minimum: 0}}
+        - {in: query, name: max_points_per_driver, required: false, schema: {type: integer, minimum: 100, maximum: 2000, default: 1000}}
+      responses:
+        "200":
+          description: Bounded observations, true observation counts and revision
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/GPSTracksResponse"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "409":
+          description: The active dataset revision changed during track selection
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Error"}
+        "422": {$ref: "#/components/responses/Validation"}
+  /jobs:
+    get:
+      summary: List component jobs
+      operationId: listJobs
+      parameters:
+        - {in: query, name: test_id, required: false, schema: {type: string, format: uuid}}
+        - {in: query, name: status, required: false, schema: {enum: [PENDING, RUNNING, CANCELLING, COMPLETED, FAILED, CANCELLED]}}
+        - {in: query, name: limit, required: false, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}
+      responses:
+        "200":
+          description: Job list
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: "#/components/schemas/Job"}
+    post:
+      summary: Register a component job
+      operationId: createJob
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/CreateJobRequest"}
+      responses:
+        "201":
+          description: Job and lock registered atomically
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Job"}
+        "409":
+          description: Test already has an active mutating operation
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Error"}
+        "422": {$ref: "#/components/responses/Validation"}
+  /jobs/{job_id}:
+    parameters:
+      - {in: path, name: job_id, required: true, schema: {type: string, format: uuid}}
+    get:
+      summary: Get job status
+      operationId: getJob
+      responses:
+        "200":
+          description: Job status
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Job"}
+        "404": {$ref: "#/components/responses/NotFound"}
+  /jobs/{job_id}/progress:
+    post:
+      summary: Update progress
+      operationId: updateJobProgress
+      parameters:
+        - {in: path, name: job_id, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/ProgressUpdate"}
+      responses:
+        "200":
+          description: Progress updated
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Job"}
+        "409":
+          description: Stale worker or lease
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Error"}
+        "404": {$ref: "#/components/responses/NotFound"}
+  /jobs/{job_id}/heartbeat:
+    post:
+      summary: Renew job lock lease
+      operationId: heartbeatJob
+      parameters:
+        - {in: path, name: job_id, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/HeartbeatRequest"}
+      responses:
+        "200":
+          description: Lease renewed
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/HeartbeatResponse"}
+        "409":
+          description: Lease expired or worker is stale
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Error"}
+  /jobs/{job_id}/cancel:
+    post:
+      summary: Request job cancellation
+      operationId: cancelJob
+      parameters:
+        - {in: path, name: job_id, required: true, schema: {type: string, format: uuid}}
+      responses:
+        "202":
+          description: Cancellation requested
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Job"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "409": {$ref: "#/components/responses/Conflict"}
+  /jobs/{job_id}/start:
+    parameters:
+      - {in: path, name: job_id, required: true, schema: {type: string, format: uuid}}
+    post:
+      summary: Start a registered job
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/WorkerRequest"}
+      responses:
+        "200": {description: Job started, content: {application/json: {schema: {$ref: "#/components/schemas/Job"}}}}
+        "409": {$ref: "#/components/responses/Conflict"}
+  /jobs/{job_id}/complete:
+    parameters:
+      - {in: path, name: job_id, required: true, schema: {type: string, format: uuid}}
+    post:
+      summary: Complete a job
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/WorkerRequest"}
+      responses:
+        "200": {description: Job completed, content: {application/json: {schema: {$ref: "#/components/schemas/Job"}}}}
+        "409": {$ref: "#/components/responses/Conflict"}
+  /jobs/{job_id}/fail:
+    parameters:
+      - {in: path, name: job_id, required: true, schema: {type: string, format: uuid}}
+    post:
+      summary: Fail a job
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/WorkerRequest"}
+      responses:
+        "200": {description: Job failed, content: {application/json: {schema: {$ref: "#/components/schemas/Job"}}}}
+        "409": {$ref: "#/components/responses/Conflict"}
+  /jobs/{job_id}/cancel-confirm:
+    parameters:
+      - {in: path, name: job_id, required: true, schema: {type: string, format: uuid}}
+    post:
+      summary: Confirm cancellation after worker shutdown
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/WorkerRequest"}
+      responses:
+        "200": {description: Job cancelled, content: {application/json: {schema: {$ref: "#/components/schemas/Job"}}}}
+        "409": {$ref: "#/components/responses/Conflict"}
+  /tests/{test_id}/jobs/{job_id}/publish:
+    parameters:
+      - {in: path, name: test_id, required: true, schema: {type: string, format: uuid}}
+      - {in: path, name: job_id, required: true, schema: {type: string, format: uuid}}
+    post:
+      summary: Atomically publish a validated generator dataset
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/PublishDatasetRequest"}
+      responses:
+        "200": {description: Dataset publication succeeded}
+        "409": {$ref: "#/components/responses/Conflict"}
+        "422": {$ref: "#/components/responses/Validation"}
+  /tests/{test_id}/analysis-runs/register:
+    parameters:
+      - {in: path, name: test_id, required: true, schema: {type: string, format: uuid}}
+    post:
+      summary: Register an Analyzer run under its fenced Core job
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/RegisterAnalysisRunRequest"}
+      responses:
+        "201": {description: Analysis run registered}
+        "409": {$ref: "#/components/responses/Conflict"}
+  /tests/{test_id}/jobs/{job_id}/publish-analysis/{run_id}:
+    parameters:
+      - {in: path, name: test_id, required: true, schema: {type: string, format: uuid}}
+      - {in: path, name: job_id, required: true, schema: {type: string, format: uuid}}
+      - {in: path, name: run_id, required: true, schema: {type: string, format: uuid}}
+    post:
+      summary: Atomically publish validated Analyzer results and complete its Core job
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/PublishAnalysisRunRequest"}
+      responses:
+        "200": {description: "Results published; active pointer initialized if empty; lease released."}
+        "409": {$ref: "#/components/responses/Conflict"}
+        "422": {$ref: "#/components/responses/Validation"}
+  /tests/{test_id}/analysis-runs/{run_id}/finish:
+    parameters:
+      - {in: path, name: test_id, required: true, schema: {type: string, format: uuid}}
+      - {in: path, name: run_id, required: true, schema: {type: string, format: uuid}}
+    post:
+      summary: Atomically record a failed or cancelled Analyzer run and release its lease
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/FinishAnalysisRunRequest"}
+      responses:
+        "200": {description: Terminal status recorded}
+        "409": {$ref: "#/components/responses/Conflict"}
+  /tests/{test_id}/active-analysis:
+    parameters:
+      - {in: path, name: test_id, required: true, schema: {type: string, format: uuid}}
+    post:
+      summary: Select a published run and corpus only when revision and identity remain compatible
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/ActivateAnalysisRequest"}
+      responses:
+        "200":
+          description: Active analysis selection updated
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [analysis_run_id, corpus_id, selected_at]
+                properties:
+                  analysis_run_id: {type: string, format: uuid}
+                  corpus_id: {type: string, format: uuid}
+                  selected_at: {type: string, format: date-time}
+        "409": {$ref: "#/components/responses/Conflict"}
+  /tests/{test_id}/embedding-runs/register:
+    parameters:
+      - {in: path, name: test_id, required: true, schema: {type: string, format: uuid}}
+    post:
+      summary: Register an embedding run and its versioned index under an active RAG job lease
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/RegisterEmbeddingRunRequest"}
+      responses:
+        "201": {description: Embedding run and index registered}
+        "409": {$ref: "#/components/responses/Conflict"}
+        "422": {$ref: "#/components/responses/Validation"}
+  /tests/{test_id}/jobs/{job_id}/publish-embedding/{run_id}:
+    parameters:
+      - {in: path, name: test_id, required: true, schema: {type: string, format: uuid}}
+      - {in: path, name: job_id, required: true, schema: {type: string, format: uuid}}
+      - {in: path, name: run_id, required: true, schema: {type: string, format: uuid}}
+    post:
+      summary: Validate source freshness and atomically publish a complete embedding index
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/PublishEmbeddingRunRequest"}
+      responses:
+        "200": {description: Index and run published; the Core job and lease are completed}
+        "409": {$ref: "#/components/responses/Conflict"}
+        "422": {$ref: "#/components/responses/Validation"}
+  /tests/{test_id}/embedding-runs/{run_id}/finish:
+    parameters:
+      - {in: path, name: test_id, required: true, schema: {type: string, format: uuid}}
+      - {in: path, name: run_id, required: true, schema: {type: string, format: uuid}}
+    post:
+      summary: Record a failed or cancelled embedding run and release its lease
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/FinishEmbeddingRunRequest"}
+      responses:
+        "200": {description: Terminal status recorded}
+        "409": {$ref: "#/components/responses/Conflict"}
+components:
+  responses:
+    BadRequest: {description: Malformed request, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+    Conflict: {description: State conflict, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+    Validation: {description: Schema or contract validation failed, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+    NotFound: {description: Resource not found, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+  schemas:
+    Status:
+      type: object
+      required: [status]
+      properties: {status: {type: string}, timestamp: {type: string, format: date-time}}
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code: {type: string, enum: [INVALID_REQUEST, VALIDATION_FAILED, NOT_FOUND, STATE_CONFLICT, STALE_WORKER, INFRASTRUCTURE_UNAVAILABLE]}
+        message: {type: string}
+        details: {type: object}
+        request_id: {type: string}
+    Readiness:
+      type: object
+      required: [ready, database, migrations]
+      properties:
+        ready: {type: boolean}
+        database: {type: boolean}
+        migrations: {type: boolean}
+        extension_status: {type: object, additionalProperties: {type: boolean}}
+    InfrastructureStatus:
+      type: object
+      required: [state, postgres_ready, migrations]
+      properties:
+        state: {enum: [INITIALIZING, MIGRATING, READY, FAILED]}
+        postgres_ready: {type: boolean}
+        migrations: {type: object, additionalProperties: {type: string}}
+        checked_at: {type: string, format: date-time}
+    CreateTestRequest:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name: {type: string, minLength: 1, maxLength: 100}
+        description: {type: string, maxLength: 2000}
+    TestEnvironment:
+      type: object
+      required: [id, name, schema_name, status, dataset_revision, created_at, updated_at]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        description: {type: [string, "null"]}
+        schema_name: {type: string, pattern: "^test_[0-9a-f]{32}$"}
+        status: {enum: [CREATING, EMPTY, READY, DELETING, FAILED]}
+        dataset_revision: {type: integer, minimum: 0}
+        created_at: {type: string, format: date-time}
+        updated_at: {type: string, format: date-time}
+    TestList:
+      type: object
+      required: [items]
+      properties:
+        items: {type: array, items: {$ref: "#/components/schemas/TestEnvironment"}}
+        next_cursor: {type: [string, "null"]}
+    TestStatistics:
+      type: object
+      required: [test_id, dataset_revision, counts]
+      properties:
+        test_id: {type: string, format: uuid}
+        dataset_revision: {type: integer, minimum: 0}
+        counts:
+          type: object
+          properties:
+            users: {type: integer, minimum: 0}
+            observations: {type: integer, minimum: 0}
+            ground_truth_events: {type: integer, minimum: 0}
+    GPSDriver:
+      type: object
+      required: [id, first_name, last_name, display_name, driver_code, observation_count, first_recorded_at, last_recorded_at]
+      properties:
+        id: {type: string, format: uuid}
+        first_name: {type: [string, "null"]}
+        last_name: {type: [string, "null"]}
+        display_name: {type: string}
+        driver_code: {type: [string, "null"], pattern: "^DR-[0-9]{3,}$"}
+        observation_count: {type: integer, minimum: 0}
+        first_recorded_at: {type: [string, "null"], format: date-time}
+        last_recorded_at: {type: [string, "null"], format: date-time}
+    GPSDriversResponse:
+      type: object
+      required: [test_id, dataset_revision, drivers, observation_range]
+      properties:
+        test_id: {type: string, format: uuid}
+        dataset_revision: {type: integer, minimum: 0}
+        drivers: {type: array, items: {$ref: "#/components/schemas/GPSDriver"}}
+        observation_range:
+          type: object
+          required: [first_recorded_at, last_recorded_at]
+          properties:
+            first_recorded_at: {type: [string, "null"], format: date-time}
+            last_recorded_at: {type: [string, "null"], format: date-time}
+    DriverIdentity:
+      type: object
+      required: [driver_id, first_name, last_name, display_name, driver_code]
+      properties:
+        driver_id: {type: string, format: uuid}
+        first_name: {type: [string, "null"]}
+        last_name: {type: [string, "null"]}
+        display_name: {type: string}
+        driver_code: {type: [string, "null"], pattern: "^DR-[0-9]{3,}$"}
+    DriverDirectoryResponse:
+      type: object
+      required: [test_id, dataset_revision, drivers]
+      properties:
+        test_id: {type: string, format: uuid}
+        dataset_revision: {type: integer, minimum: 0}
+        drivers: {type: array, items: {$ref: "#/components/schemas/DriverIdentity"}}
+    GPSPoint:
+      type: object
+      required: [recorded_at, latitude, longitude]
+      properties:
+        recorded_at: {type: string, format: date-time}
+        latitude: {type: number, minimum: -90, maximum: 90}
+        longitude: {type: number, minimum: -180, maximum: 180}
+    GPSTrack:
+      type: object
+      required: [driver_id, first_name, last_name, display_name, driver_code, actual_observation_count, displayed_point_count, points]
+      properties:
+        driver_id: {type: string, format: uuid}
+        first_name: {type: [string, "null"]}
+        last_name: {type: [string, "null"]}
+        display_name: {type: string}
+        driver_code: {type: [string, "null"], pattern: "^DR-[0-9]{3,}$"}
+        actual_observation_count: {type: integer, minimum: 0}
+        displayed_point_count: {type: integer, minimum: 0}
+        points: {type: array, items: {$ref: "#/components/schemas/GPSPoint"}}
+    GPSTracksResponse:
+      type: object
+      required: [test_id, dataset_revision, gap_threshold_seconds, max_points_per_driver, actual_observation_count, displayed_point_count, time_range, tracks]
+      properties:
+        test_id: {type: string, format: uuid}
+        dataset_revision: {type: integer, minimum: 0}
+        gap_threshold_seconds: {type: integer, const: 300}
+        max_points_per_driver: {type: integer, minimum: 100, maximum: 2000}
+        actual_observation_count: {type: integer, minimum: 0}
+        displayed_point_count: {type: integer, minimum: 0}
+        time_range:
+          type: object
+          required: [start_at, end_at]
+          properties:
+            start_at: {type: [string, "null"], format: date-time}
+            end_at: {type: [string, "null"], format: date-time}
+        tracks: {type: array, items: {$ref: "#/components/schemas/GPSTrack"}}
+    CreateJobRequest:
+      type: object
+      required: [test_id, component, job_type, configuration]
+      properties:
+        test_id: {type: string, format: uuid}
+        component: {enum: [core, generator, analyzer, rag, evaluation]}
+        job_type: {type: string}
+        configuration: {type: object}
+    Job:
+      type: object
+      required: [id, component, job_type, status, progress, configuration, cancellation_requested, created_at]
+      properties:
+        id: {type: string, format: uuid}
+        test_id: {type: [string, "null"], format: uuid}
+        component: {enum: [core, generator, analyzer, rag, evaluation]}
+        job_type: {type: string}
+        status: {enum: [PENDING, RUNNING, CANCELLING, COMPLETED, FAILED, CANCELLED]}
+        progress: {type: number, minimum: 0, maximum: 100}
+        configuration: {type: object}
+        result: {type: [object, "null"]}
+        error_details:
+          anyOf:
+            - {$ref: "#/components/schemas/JobError"}
+            - {type: "null"}
+        cancellation_requested: {type: boolean}
+        created_at: {type: string, format: date-time}
+        started_at: {type: [string, "null"], format: date-time}
+        finished_at: {type: [string, "null"], format: date-time}
+        heartbeat_at: {type: [string, "null"], format: date-time}
+    JobError:
+      type: object
+      required: [code, message]
+      properties:
+        code: {type: string}
+        message: {type: string}
+        request_id: {type: string}
+        details:
+          type: object
+          additionalProperties: true
+          properties:
+            stage: {type: string}
+            job_id: {type: string, format: uuid}
+            test_environment_id: {type: string, format: uuid}
+            route_snapshot_id: {type: string, format: uuid}
+            route_snapshot_checksum: {type: string, pattern: "^[a-f0-9]{64}$"}
+            synthetic_driver_id: {type: string, format: uuid}
+            driver_display_name: {type: string}
+            driver_index: {type: integer, minimum: 0}
+            driving_profile: {type: string}
+            validation_rule: {type: string}
+            validation_code: {type: string}
+            validation_message: {type: string}
+            actual_value: {type: number}
+            expected_or_allowed_value: {type: number}
+            simulation_timestamp: {type: string, format: date-time}
+            requested_driver_count: {type: integer, minimum: 0}
+            completed_driver_count: {type: integer, minimum: 0}
+            incomplete_drivers:
+              type: array
+              items: {type: object, additionalProperties: true}
+            validation_errors:
+              type: array
+              items: {type: object, additionalProperties: true}
+            additional_validation_errors:
+              type: array
+              items: {type: object, additionalProperties: true}
+    ProgressUpdate:
+      type: object
+      required: [worker_id, lease_token, progress]
+      properties:
+        worker_id: {type: string, format: uuid}
+        lease_token: {type: string, format: uuid}
+        progress: {type: number, minimum: 0, maximum: 100}
+        result: {type: object}
+        error_details: {type: object}
+    HeartbeatRequest:
+      type: object
+      required: [worker_id, lease_token]
+      properties:
+        worker_id: {type: string, format: uuid}
+        lease_token: {type: string, format: uuid}
+    HeartbeatResponse:
+      type: object
+      required: [lease_expires_at]
+      properties:
+        lease_expires_at: {type: string, format: date-time}
+    WorkerRequest:
+      type: object
+      required: [worker_id, lease_token]
+      properties:
+        worker_id: {type: string, format: uuid}
+        lease_token: {type: string, format: uuid}
+        result: {type: object}
+        error_details: {type: object}
+    PublishDatasetRequest:
+      type: object
+      required: [mode, worker_id, lease_token, publication]
+      properties:
+        mode: {enum: [REPLACE, APPEND]}
+        worker_id: {type: string, format: uuid}
+        lease_token: {type: string, format: uuid}
+        publication:
+          type: object
+          properties:
+            job_summary:
+              type: object
+              description: Compact result metadata stored on the completed job; dataset rows are not duplicated in the job result.
+    RegisterAnalysisRunRequest:
+      type: object
+      required: [job_id, worker_id, lease_token, analysis_run_id, configuration]
+      properties:
+        job_id: {type: string, format: uuid}
+        worker_id: {type: string, format: uuid}
+        lease_token: {type: string, format: uuid}
+        analysis_run_id: {type: string, format: uuid}
+        configuration: {type: object}
+    PublishAnalysisRunRequest:
+      type: object
+      required: [worker_id, lease_token, publication]
+      properties:
+        worker_id: {type: string, format: uuid}
+        lease_token: {type: string, format: uuid}
+        publication: {type: object}
+    FinishAnalysisRunRequest:
+      type: object
+      required: [job_id, worker_id, lease_token, status]
+      properties:
+        job_id: {type: string, format: uuid}
+        worker_id: {type: string, format: uuid}
+        lease_token: {type: string, format: uuid}
+        status: {type: string, enum: [FAILED, CANCELLED]}
+        error_details: {type: object}
+    ActivateAnalysisRequest:
+      type: object
+      required: [analysis_run_id, corpus_id]
+      properties:
+        analysis_run_id: {type: string, format: uuid}
+        corpus_id: {type: string, format: uuid}
+    RegisterEmbeddingRunRequest:
+      type: object
+      required: [job_id, worker_id, lease_token, embedding_run_id, corpus_id, configuration]
+      properties:
+        job_id: {type: string, format: uuid}
+        worker_id: {type: string, format: uuid}
+        lease_token: {type: string, format: uuid}
+        embedding_run_id: {type: string, format: uuid}
+        corpus_id: {type: string, format: uuid}
+        configuration: {type: object}
+    PublishEmbeddingRunRequest:
+      type: object
+      required: [worker_id, lease_token, embedding_index_id]
+      properties:
+        worker_id: {type: string, format: uuid}
+        lease_token: {type: string, format: uuid}
+        embedding_index_id: {type: string, format: uuid}
+    FinishEmbeddingRunRequest:
+      type: object
+      required: [job_id, worker_id, lease_token, status]
+      properties:
+        job_id: {type: string, format: uuid}
+        worker_id: {type: string, format: uuid}
+        lease_token: {type: string, format: uuid}
+        status: {type: string, enum: [FAILED, CANCELLED]}
+        error_details: {type: object}

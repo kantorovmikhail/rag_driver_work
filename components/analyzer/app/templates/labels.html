@@ -1,0 +1,28 @@
+{% macro label(value) -%}
+{% set labels = {
+  "MOVEMENT": "Vehicle movement",
+  "MOVEMENT_SEGMENT": "Vehicle movement",
+  "STOP": "Vehicle stop",
+  "STOP_EVENT": "Vehicle stop",
+  "OBSERVATION_GAP": "GPS signal gap",
+  "GPS_OUTLIER": "GPS anomaly",
+  "POSSIBLE_SPEEDING": "Possible speeding",
+  "CITY_PROXIMITY": "Near a city",
+  "CITY_VISIT": "City visit",
+  "DAILY_SUMMARY": "Daily activity summary",
+  "DRIVER_PERIOD_SUMMARY": "Driver activity summary",
+  "TRIP_SUMMARY": "Trip summary",
+  "READY": "Ready",
+  "COMPLETED": "Completed"
+} -%}
+{{ labels.get(value, value.replace("_", " ")|title if value else "Not specified") }}
+{%- endmacro %}
+
+{% macro driver(driver_id, drivers) -%}
+{% set item = drivers.get(driver_id|string) %}
+{% if item %}
+{{ item.display_name or "Unknown driver" }}{% if item.driver_code %} · {{ item.driver_code }}{% endif %}
+{% else %}
+Unknown driver <details><summary>Driver ID</summary><code>{{ driver_id }}</code></details>
+{% endif %}
+{%- endmacro %}

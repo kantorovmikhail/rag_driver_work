@@ -1,0 +1,88 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+*.egg-info/
+.coverage
+htmlcov/
+
+# Environment and local configuration
+.env
+.env.*
+!.env.example
+
+# IDE and OS files
+.vscode/
+.idea/
+*.DS_Store
+
+# Docker and databases
+postgres-data/
+*.sqlite
+*.sqlite3
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite3-journal
+*.sqlite3-wal
+*.sqlite3-shm
+components/generator/data/
+
+# Generated analysis and local map data; keep documented baseline examples.
+/data/scenarios/analysis_enriched/
+/data/maps/
+/data/osm/
+/data/valhalla/
+/*.osm.pbf
+
+# Local temporary output
+*.tmp
+*.partial
+*.swp
+*~
+
+# Local secrets and generated artifacts
+.env
+.env.*
+!.env.example
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+
+# IDE
+.idea/
+.vscode/
+
+# Local databases
+*.sqlite
+*.sqlite3
+*.db
+
+# Geographic data
+*.osm.pbf
+*.pbf
+*.mbtiles
+
+# Generated analysis data
+/data/scenarios/analysis_enriched/
+
+# Temporary files
+*.log
+*.tmp
+*.bak
+.cache/
+coverage/
+.coverage
+
+# Credentials
+*.pem
+*.key
+/docs/exports/

@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+{% import "labels.html" as ui %}
+
+{% block title %}Retrieval inspection — GPS Track RAG{% endblock %}
+
+{% block content %}
+<section class="page-heading">
+  <div>
+    <h1>Retrieval inspection</h1>
+    <p>Inspect exact cosine retrieval over an explicitly selected current corpus and embedding index. No LLM is used.</p>
+    <p><a class="button button-secondary" href="/assistant{% if selected_test_id %}?test_id={{ selected_test_id }}{% endif %}">Open RAG Assistant</a></p>
+  </div>
+</section>
+
+<section class="card">
+  <div class="section-header"><h2>Test environment</h2></div>
+  <form method="get" action="/retrieval" class="rag-search-form">
+    <label for="test_id">Select an environment</label>
+    <select id="test_id" name="test_id" required>
+      <option value="">Choose an environment</option>
+      {% for item in tests %}
+      <option value="{{ item.id }}" {% if selected_test_id == item.id|string %}selected{% endif %}>
+        {{ item.name }} — {{ ui.status(item.status) }} — revision {{ item.dataset_revision }}
+      </option>
+      {% endfor %}
+    </select>
+    <button class="button button-primary" type="submit">Inspect</button>
+  </form>
+</section>
+
+{% if selected_test %}
+<section class="page-heading">
+  <div>
+    <h2>{{ selected_test.name }}</h2>
+    <p>Dataset revision {{ selected_test.dataset_revision }}</p>
+  </div>
+</section>
+
+{% if error_message %}
+<section class="card" role="alert">
+  <h2>Retrieval could not be completed</h2>
+  <p>{{ error_message }}</p>
+  {% if error_details %}<details><summary>Technical error details</summary><pre>{{ error_details | tojson(indent=2) }}</pre></details>{% endif %}
+</section>
+{% endif %}
+
+{% if dependency_error %}
+<section class="card" role="alert"><p>{{ dependency_error }}</p></section>
+{% endif %}
+
+<section class="card">
+  <div class="section-header"><h2>Search configuration</h2></div>
+  <form method="post" action="/ui/retrieval" class="rag-search-form">
+    <input type="hidden" name="test_id" value="{{ selected_test.id }}">
+
+    <label for="corpus_id">Published current corpus</label>
+    <select id="corpus_id" name="corpus_id" required>
+      <option value="">Choose a corpus</option>
+      {% for corpus in corpora %}
+      {% if corpus.status == "PUBLISHED" and corpus.corpus_valid %}
+      <option value="{{ corpus.corpus_id }}" {% if submitted.get("corpus_id") == corpus.corpus_id|string %}selected{% endif %}>
+        Published collection — {{ corpus.document_count }} documents{% if corpus.is_active %} — active{% endif %}
+      </option>
+      {% endif %}
+      {% endfor %}
+    </select>
+
+    <label for="embedding_index_id">Compatible ready vector index</label>
+    <select id="embedding_index_id" name="embedding_index_id" required>
+      <option value="">Choose an index</option>
+      {% for index in indexes %}
+      {% if index.status == "READY" and index.current_compatible %}
+      <option value="{{ index.embedding_index_id }}" {% if submitted.get("embedding_index_id") == index.embedding_index_id|string %}selected{% endif %}>
+        {{ index.provider_id|title }} / {{ index.model_id }} — {{ index.actual_dimensions }} dimensions
+      </option>
+      {% endif %}
+      {% endfor %}
+    </select>
+
+    <label for="query">Question</label>
+    <textarea id="query" name="query" rows="3" maxlength="4000" required>{{ submitted.get("query", "") }}</textarea>
+
+    <label for="top_k">Top-K (1–100)</label>
+    <input id="top_k" name="top_k" type="number" min="1" max="100" value="{{ submitted.get('top_k', 10) }}" required>
+
+    <label for="query_mode">Question processing</label>
+    <select id="query_mode" name="query_mode">
+      <option value="semantic" {% if submitted.get("query_mode", "semantic") == "semantic" %}selected{% endif %}>Semantic search (recommended)</option>
+      <option value="advanced" {% if submitted.get("query_mode") == "advanced" %}selected{% endif %}>Deterministic interpretation</option>
+    </select>
+
+    <label for="driver_ids">Optional driver filters (select multiple)</label>
+    <select id="driver_ids" name="driver_ids" multiple size="5">
+      {% for driver in drivers %}
+      <option value="{{ driver.driver_id }}" {% if driver.driver_id in submitted.get("driver_ids", []) %}selected{% endif %}>
+        {{ driver.display_name or "Unknown driver" }}{% if driver.driver_code %} — {{ driver.driver_code }}{% endif %}
+      </option>
+      {% endfor %}
+    </select>
+    <small>All drivers when none are selected.</small>
+
+    <label for="document_types">Optional document types (select multiple)</label>
+    <select id="document_types" name="document_types" multiple size="5">
+      {% for document_type in document_types %}
+      <option value="{{ document_type }}" {% if document_type in submitted.get("document_types", []) %}selected{% endif %}>{{ ui.document_type(document_type) }}</option>
+      {% endfor %}
+    </select>
+    <small>All document types when none are selected.</small>
+
+    <label for="evidence_qualities">Optional evidence quality (select multiple)</label>
+    <select id="evidence_qualities" name="evidence_qualities" multiple size="4">
+      {% for quality in evidence_qualities %}
+      <option value="{{ quality }}" {% if quality in submitted.get("evidence_qualities", []) %}selected{% endif %}>{{ ui.quality(quality) }}</option>
+      {% endfor %}
+    </select>
+    <small>Any reliability level when none is selected.</small>
+
+    <fieldset>
+      <legend>Optional local-date interval (Asia/Almaty, inclusive dates)</legend>
+      <label for="start_date">From</label>
+      <input id="start_date" name="start_date" type="date" value="{{ submitted.get('start_date', '') }}">
+      <label for="end_date">Through</label>
+      <input id="end_date" name="end_date" type="date" value="{{ submitted.get('end_date', '') }}">
+    </fieldset>
+    <p>Leave both dates empty for any date.</p>
+
+    <button class="button button-primary" type="submit">Search</button>
+  </form>
+</section>
+
+{% if result %}
+<section class="card">
+  <div class="section-header"><h2>Retrieval results</h2></div>
+  <p>{{ result.diagnostics.returned_document_count }} of {{ result.diagnostics.eligible_document_count }} eligible documents returned.</p>
+  <details><summary>Request and source identifiers</summary><p>Request ID: <code>{{ result.request_id }}</code></p><p>Collection ID: <code>{{ result.corpus.corpus_id }}</code></p><p>Vector index ID: <code>{{ result.embedding_index.embedding_index_id }}</code></p></details>
+  <details><summary>Technical retrieval diagnostics</summary><pre>{{ result.diagnostics | tojson(indent=2) }}</pre></details>
+</section>
+
+<section class="card">
+  <div class="section-header"><h2>Ranked documents</h2></div>
+  {% if result.documents %}
+  {% for document in result.documents %}
+  <article class="card">
+    <h3>{{ document.rank }}. {{ document.title }}</h3>
+    <p><strong>{{ ui.document_type(document.document_type) }}</strong>
+      {% if document.driver_display_name %} — {{ document.driver_display_name }}{% endif %}
+      {% if document.driver_code %} — {{ document.driver_code }}{% endif %}</p>
+    <p>Cosine distance: {{ "%.6f"|format(document.cosine_distance) }}; cosine similarity: {{ "%.6f"|format(document.cosine_similarity) }}</p>
+    <p>{% if document.started_at %}{{ ui.timestamp(document.started_at) }}{% else %}No start time{% endif %}{% if document.ended_at %} – {{ ui.timestamp(document.ended_at) }}{% endif %}</p>
+    <p>{{ document.content }}</p>
+    {% if document.geographic_names %}<p>Places: {{ document.geographic_names|join(", ") }}</p>{% endif %}
+    {% if document.evidence_quality %}<p>Evidence quality: {{ document.evidence_quality }}</p>{% endif %}
+    {% if document.evidence_limitations %}<ul>{% for limitation in document.evidence_limitations %}<li>{{ limitation }}</li>{% endfor %}</ul>{% endif %}
+    <details>
+      <summary>Provenance and metadata</summary>
+      <p>Document ID: <code>{{ document.document_id }}</code></p>
+      <p>Content checksum: <code>{{ document.content_checksum }}</code></p>
+      <p>Source references: <code>{{ document.source_references | tojson }}</code></p>
+      <p>Parent documents: <code>{{ document.parent_document_ids | tojson }}</code></p>
+      <pre>{{ document.metadata | tojson(indent=2) }}</pre>
+    </details>
+  </article>
+  {% endfor %}
+  {% else %}
+  <p>No documents matched the effective metadata filters.</p>
+  {% endif %}
+</section>
+{% endif %}
+{% endif %}
+{% endblock %}

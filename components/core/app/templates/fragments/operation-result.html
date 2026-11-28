@@ -1,0 +1,19 @@
+{% if ok %}
+<div id="notification" class="notification notification-success" hx-swap-oob="outerHTML" role="status">
+  <span>{{ message }}</span><button type="button" class="notification-close" aria-label="Dismiss notification">×</button>
+</div>
+{% else %}
+<div id="notification" class="notification notification-error" hx-swap-oob="outerHTML" role="alert">
+  <span>{{ message }}</span><button type="button" class="notification-close" aria-label="Dismiss notification">×</button>
+</div>
+{% endif %}
+{% if create_form is defined %}
+<div id="create-name-error" class="field-error" hx-swap-oob="innerHTML">{{ name_error|default("") }}</div>
+{% endif %}
+{% if test_page is defined %}
+{% set oob = true %}
+{% include "fragments/test-table.html" %}
+<article id="total-tests-stat" class="stat-card" hx-swap-oob="outerHTML">
+  <span class="stat-label">Test environments</span><strong class="stat-value">{{ total_tests }}</strong>
+</article>
+{% endif %}

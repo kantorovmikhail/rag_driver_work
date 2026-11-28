@@ -1,0 +1,328 @@
+openapi: 3.1.0
+info:
+  title: GPS Track RAG Generator API
+  version: 1.0.0
+  description: Synthetic GPS generation contract; Generator does not create or delete tests.
+servers:
+  - url: http://127.0.0.1:18081/api/v1
+paths:
+  /health/live:
+    servers:
+      - url: http://127.0.0.1:18081
+    get:
+      summary: Liveness
+      responses:
+        "200":
+          description: Process is live
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Status"}
+  /health/ready:
+    servers:
+      - url: http://127.0.0.1:18081
+    get:
+      summary: Readiness
+      responses:
+        "200":
+          description: Generator is ready
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Readiness"}
+        "503":
+          description: Core or routing provider is unavailable
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Error"}
+  /routes:
+    get:
+      summary: List predefined routes
+      parameters:
+        - {in: query, name: limit, required: false, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}
+      responses:
+        "200":
+          description: Predefined routes
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/RouteList"}
+  /routes/{route_id}/preview:
+    get:
+      summary: Preview route geometry
+      parameters:
+        - {in: path, name: route_id, required: true, schema: {type: string}}
+      responses:
+        "200":
+          description: Route preview
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/RoutePreview"}
+        "404": {$ref: "#/components/responses/NotFound"}
+  /driving-profiles:
+    get:
+      summary: List driving profiles
+      responses:
+        "200":
+          description: Supported profiles
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [profiles]
+                properties:
+                  profiles:
+                    type: array
+                    items: {enum: [CALM, MODERATE, AGGRESSIVE, MIXED, CUSTOM]}
+  /configuration/default:
+    get:
+      summary: Get default generation configuration
+      parameters:
+        - {in: query, name: target_test_id, required: true, schema: {type: string, format: uuid}}
+      responses:
+        "200":
+          description: Default configuration
+          content:
+            application/json:
+              schema: {type: object}
+  /configuration/validate:
+    post:
+      summary: Validate configuration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object}
+      responses:
+        "200":
+          description: Valid and normalized configuration
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ValidationResult"}
+        "422": {$ref: "#/components/responses/Validation"}
+  /generation/jobs:
+    post:
+      summary: Submit asynchronous generation
+      parameters:
+        - in: header
+          name: X-Request-ID
+          required: false
+          schema: {type: string}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object}
+      responses:
+        "202":
+          description: Generation job registered
+          headers:
+            X-Request-ID:
+              schema: {type: string}
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Job"}
+        "409": {$ref: "#/components/responses/Conflict"}
+        "422": {$ref: "#/components/responses/Validation"}
+  /generation/jobs/{job_id}:
+    get:
+      summary: Get generation status
+      parameters:
+        - {in: path, name: job_id, required: true, schema: {type: string, format: uuid}}
+      responses:
+        "200":
+          description: Generation status
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Job"}
+        "404": {$ref: "#/components/responses/NotFound"}
+  /generation/jobs/{job_id}/cancel:
+    post:
+      summary: Cancel generation
+      parameters:
+        - {in: path, name: job_id, required: true, schema: {type: string, format: uuid}}
+      responses:
+        "202":
+          description: Cancellation requested
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Job"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "409": {$ref: "#/components/responses/Conflict"}
+  /generation/jobs/{job_id}/result:
+    get:
+      summary: Get the completed generation result
+      parameters:
+        - {in: path, name: job_id, required: true, schema: {type: string, format: uuid}}
+      responses:
+        "200":
+          description: Published generation summary
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404": {$ref: "#/components/responses/NotFound"}
+        "409": {$ref: "#/components/responses/Conflict"}
+  /generation/jobs/{job_id}/gps:
+    get:
+      summary: Get a bounded preview of generated GPS observations
+      parameters:
+        - {in: path, name: job_id, required: true, schema: {type: string, format: uuid}}
+        - {in: query, name: driver_id, required: true, schema: {type: string, format: uuid}}
+        - {in: query, name: limit, required: false, schema: {type: integer, minimum: 1, maximum: 5000, default: 500}}
+      responses:
+        "200":
+          description: Bounded ordered GPS points
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, display_limit]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [recorded_at, latitude, longitude]
+                      properties:
+                        recorded_at: {type: string, format: date-time}
+                        latitude: {type: number, minimum: -90, maximum: 90}
+                        longitude: {type: number, minimum: -180, maximum: 180}
+                  display_limit: {type: integer, minimum: 1, maximum: 5000}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "409": {$ref: "#/components/responses/Conflict"}
+        "503":
+          description: Core or PostgreSQL is unavailable
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Error"}
+  /scenario-presets:
+    get:
+      summary: List built-in generation form presets
+      responses:
+        "200":
+          description: Available presets
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, name]
+                      properties:
+                        id: {type: string}
+                        name: {type: string}
+components:
+  responses:
+    NotFound: {description: Resource not found, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+    Conflict: {description: State conflict, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+    Validation: {description: Configuration validation failed, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+  schemas:
+    Status:
+      type: object
+      required: [status]
+      properties: {status: {type: string}, timestamp: {type: string, format: date-time}}
+    Readiness:
+      type: object
+      required: [ready, core_available]
+      properties:
+        ready: {type: boolean}
+        core_available: {type: boolean}
+        routing_provider_ready: {type: boolean}
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code: {type: string, enum: [INVALID_REQUEST, VALIDATION_FAILED, NOT_FOUND, STATE_CONFLICT, INFRASTRUCTURE_UNAVAILABLE, GENERATION_FAILED, SIMULATION_INCOMPLETE, SIMULATION_VALIDATION_FAILED]}
+        message: {type: string}
+        details:
+          type: object
+          additionalProperties: true
+          properties:
+            stage: {type: string}
+            job_id: {type: string, format: uuid}
+            test_environment_id: {type: string, format: uuid}
+            route_snapshot_id: {type: string, format: uuid}
+            route_snapshot_checksum: {type: string, pattern: "^[a-f0-9]{64}$"}
+            synthetic_driver_id: {type: string, format: uuid}
+            driver_display_name: {type: string}
+            driver_index: {type: integer, minimum: 0}
+            driving_profile: {type: string}
+            validation_rule: {type: string}
+            validation_code: {type: string}
+            validation_message: {type: string}
+            actual_value: {type: number}
+            expected_or_allowed_value: {type: number}
+            simulation_timestamp: {type: string, format: date-time}
+            requested_driver_count: {type: integer, minimum: 0}
+            completed_driver_count: {type: integer, minimum: 0}
+            incomplete_drivers:
+              type: array
+              items: {type: object, additionalProperties: true}
+            validation_errors:
+              type: array
+              items: {type: object, additionalProperties: true}
+            additional_validation_errors:
+              type: array
+              items: {type: object, additionalProperties: true}
+        request_id: {type: string}
+    ValidationResult:
+      type: object
+      required: [valid]
+      properties:
+        valid: {type: boolean}
+        normalized_configuration: {type: object}
+        errors:
+          type: array
+          items:
+            type: object
+            properties:
+              path: {type: string}
+              message: {type: string}
+              code: {type: string}
+    RouteList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: {$ref: "#/components/schemas/RouteSummary"}
+    RouteSummary:
+      type: object
+      required: [id, name]
+      properties:
+        id: {type: string}
+        name: {type: string}
+        waypoints:
+          type: array
+          items:
+            type: object
+            required: [name, latitude, longitude]
+            properties:
+              name: {type: string}
+              latitude: {type: number, minimum: -90, maximum: 90}
+              longitude: {type: number, minimum: -180, maximum: 180}
+    RoutePreview:
+      type: object
+      required: [route_id, geometry]
+      properties:
+        route_id: {type: string}
+        geometry: {type: object, description: GeoJSON geometry}
+        road_attributes: {type: object}
+        provider: {type: string}
+    Job:
+      type: object
+      required: [id, test_id, status, progress, created_at]
+      properties:
+        id: {type: string, format: uuid}
+        test_id: {type: string, format: uuid}
+        status: {enum: [PENDING, RUNNING, CANCELLING, COMPLETED, FAILED, CANCELLED]}
+        progress: {type: number, minimum: 0, maximum: 100}
+        result: {type: [object, "null"]}
+        error_details:
+          anyOf:
+            - {$ref: "#/components/schemas/Error"}
+            - {type: "null"}
+        created_at: {type: string, format: date-time}

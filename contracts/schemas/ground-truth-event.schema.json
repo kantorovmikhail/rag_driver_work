@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gps-track-rag.local/schemas/ground-truth-event.schema.json",
+  "title": "GroundTruthEvent",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "generation_run_id", "dataset_revision", "driver_id", "event_type", "started_at", "attributes"],
+  "properties": {
+    "id": {"type": "string", "format": "uuid"},
+    "generation_run_id": {"type": "string", "format": "uuid"},
+    "dataset_revision": {"type": "integer", "minimum": 1},
+    "driver_id": {"type": "string", "format": "uuid"},
+    "event_type": {
+      "enum": ["TRIP_START", "TRIP_END", "DRIVING", "BREAK", "DAILY_REST", "WEEKLY_REST", "SHORT_STOP", "SPEEDING", "GPS_FAILURE", "CITY_ENTRY", "CITY_EXIT"]
+    },
+    "started_at": {"type": "string", "format": "date-time"},
+    "ended_at": {"type": ["string", "null"], "format": "date-time"},
+    "attributes": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "source": {"type": "string", "const": "independent-generator-ground-truth"}
+      }
+    }
+  }
+}

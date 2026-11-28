@@ -1,0 +1,27 @@
+.cards { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 16px; margin-bottom: 24px; }
+.cards .card { padding: 16px; }
+.cards .card span { display: block; color: var(--secondary); }
+.cards .card strong { font-size: 20px; }
+.form-card { padding: 16px; margin-bottom: 24px; }
+.form-card form { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 16px; }
+.form-card label { display: grid; gap: 6px; font-size: 12px; font-weight: 700; }
+.form-card label small { color: var(--secondary); font-weight: 400; line-height: 1.5; }
+.seed-input { display: flex; align-items: center; gap: 8px; }
+.seed-input input { min-width: 0; width: 100%; }
+.seed-input button { flex: 0 0 auto; }
+.driver-profile-controls { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; padding: 12px; border: 1px solid var(--border); border-radius: 8px; background: #f8fafc; }
+.driver-profile-controls[hidden] { display: none; }
+.driver-profile-controls ul { grid-column: 1 / -1; columns: 3; margin: 0; padding-left: 20px; }
+.driver-profile-controls li { margin: 4px 0; }
+.form-card details { grid-column: 1 / -1; }
+.form-card details label { display: inline-grid; width: min(100%, 240px); vertical-align: top; margin: 8px 8px 0 0; }
+.form-card label, .form-card details, .form-card input, .form-card select { min-width: 0; max-width: 100%; }
+.app-main > .card:not(.form-card) { padding: 16px; margin-bottom: 24px; overflow-x: auto; }
+.error { color: var(--error); }
+@media (max-width: 800px) {
+  .cards { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .form-card form { grid-template-columns: 1fr; }
+  .driver-profile-controls { grid-template-columns: 1fr; }
+  .driver-profile-controls ul { columns: 1; }
+  .seed-input { align-items: stretch; flex-direction: column; }
+}

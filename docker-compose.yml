@@ -1,0 +1,250 @@
+name: rag-track-rag
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: rag-track-rag-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-gps_track_rag}
+      POSTGRES_USER: ${POSTGRES_USER:-gps_track_rag}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-gps_track_rag}
+    volumes:
+      - rag_track_rag_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    networks:
+      - rag_track_rag
+    restart: unless-stopped
+
+  core:
+    build:
+      context: .
+      dockerfile: components/core/Dockerfile
+    container_name: rag-track-rag-core
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-gps_track_rag}:${POSTGRES_PASSWORD:-gps_track_rag}@postgres:5432/${POSTGRES_DB:-gps_track_rag}
+      CORE_HOST: 0.0.0.0
+      CORE_PORT: 8080
+      HEARTBEAT_INTERVAL_SECONDS: ${HEARTBEAT_INTERVAL_SECONDS:-10}
+      LOCK_LEASE_SECONDS: ${LOCK_LEASE_SECONDS:-60}
+      STALE_JOB_SCAN_SECONDS: ${STALE_JOB_SCAN_SECONDS:-15}
+      APP_VERSION: ${APP_VERSION:-1.0.0}
+      GENERATOR_DB_PASSWORD: ${GENERATOR_DB_PASSWORD:-generator-runtime}
+      ANALYZER_DB_PASSWORD: ${ANALYZER_DB_PASSWORD:?Set ANALYZER_DB_PASSWORD in .env}
+      CORE_PUBLIC_URL: ${CORE_PUBLIC_URL:-http://127.0.0.1:18080}
+      GENERATOR_PUBLIC_URL: ${GENERATOR_PUBLIC_URL:-http://127.0.0.1:18081}
+      ANALYZER_PUBLIC_URL: ${ANALYZER_PUBLIC_URL:-http://127.0.0.1:18082}
+      RAG_PUBLIC_URL: ${RAG_PUBLIC_URL:-http://127.0.0.1:18083}
+      RAG_DB_PASSWORD: ${RAG_DB_PASSWORD:-}
+    ports:
+      - "127.0.0.1:${CORE_HOST_PORT:-18080}:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health/live', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    networks:
+      - rag_track_rag
+    restart: unless-stopped
+
+  generator:
+    build:
+      context: .
+      dockerfile: components/generator/Dockerfile
+    container_name: rag-track-rag-generator
+    environment:
+      GENERATOR_HOST: 0.0.0.0
+      GENERATOR_PORT: 8081
+      CORE_URL: http://core:8080
+      CORE_BROWSER_URL: ${CORE_PUBLIC_URL:-http://127.0.0.1:18080}
+      RAG_PUBLIC_URL: ${RAG_PUBLIC_URL:-http://127.0.0.1:18083}
+      ROUTING_ENDPOINT: http://routing:8002
+      DATABASE_URL: postgresql+psycopg://generator_runtime:${GENERATOR_DB_PASSWORD:-generator-runtime}@postgres:5432/${POSTGRES_DB:-gps_track_rag}
+      ROUTE_CACHE_DIR: /data/route-cache
+      STAGING_DIR: /data/staging
+      HEARTBEAT_INTERVAL_SECONDS: ${HEARTBEAT_INTERVAL_SECONDS:-10}
+    volumes:
+      - rag_track_rag_route_cache:/data/route-cache
+      - rag_track_rag_generator_staging:/data/staging
+    ports:
+      - "127.0.0.1:${GENERATOR_HOST_PORT:-18081}:8081"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      core:
+        condition: service_healthy
+      routing:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8081/health/live', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    networks:
+      - rag_track_rag
+    restart: unless-stopped
+
+  analyzer:
+    build:
+      context: .
+      dockerfile: components/analyzer/Dockerfile
+    container_name: rag-track-rag-analyzer
+    environment:
+      ANALYZER_HOST: 0.0.0.0
+      ANALYZER_PORT: 8082
+      APP_VERSION: ${APP_VERSION:-0.1.0}
+      CORE_URL: http://core:8080
+      CORE_PUBLIC_URL: ${CORE_PUBLIC_URL:-http://127.0.0.1:18080}
+      GENERATOR_PUBLIC_URL: ${GENERATOR_PUBLIC_URL:-http://127.0.0.1:18081}
+      ANALYZER_PUBLIC_URL: ${ANALYZER_PUBLIC_URL:-http://127.0.0.1:18082}
+      RAG_PUBLIC_URL: ${RAG_PUBLIC_URL:-http://127.0.0.1:18083}
+      DATABASE_HOST: postgres
+      DATABASE_PORT: 5432
+      DATABASE_NAME: ${POSTGRES_DB:-gps_track_rag}
+      DATABASE_USER: analyzer_runtime
+      ANALYZER_DB_PASSWORD: ${ANALYZER_DB_PASSWORD:?Set ANALYZER_DB_PASSWORD in .env}
+      HEARTBEAT_INTERVAL_SECONDS: ${HEARTBEAT_INTERVAL_SECONDS:-10}
+      MAX_LOCAL_JOBS: ${ANALYZER_MAX_LOCAL_JOBS:-1}
+      GEOGRAPHIC_ENRICHMENT_ENABLED: ${ANALYZER_GEOGRAPHIC_ENRICHMENT_ENABLED:-true}
+      GEOGRAPHIC_ENRICHMENT_REQUIRED: ${ANALYZER_GEOGRAPHIC_ENRICHMENT_REQUIRED:-false}
+      VALHALLA_URL: http://routing:8002
+      OSM_PBF_PATH: /data/map/kazakhstan.osm.pbf
+      OSM_WAY_INDEX_PATH: /data/osm/kazakhstan-way-tags.sqlite
+      GEOGRAPHIC_CACHE_DIR: /data/analyzer-cache
+      LONG_STOP_THRESHOLD_MINUTES: ${ANALYZER_LONG_STOP_THRESHOLD_MINUTES:-120}
+    volumes:
+      - rag_track_rag_routing_map:/data/map:ro
+      - ./components/generator/data/osm/kazakhstan-way-tags.sqlite:/data/osm/kazakhstan-way-tags.sqlite:ro
+      - rag_track_rag_analyzer_cache:/data/analyzer-cache
+    ports:
+      - "127.0.0.1:${ANALYZER_HOST_PORT:-18082}:8082"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      core:
+        condition: service_healthy
+      routing:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8082/health/live', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    networks:
+      - rag_track_rag
+    restart: unless-stopped
+
+  rag:
+    build:
+      context: .
+      dockerfile: components/rag/Dockerfile
+    container_name: rag-track-rag-rag
+    environment:
+      RAG_HOST: 0.0.0.0
+      RAG_PORT: 8083
+      APP_VERSION: 0.1.0
+      CORE_URL: http://core:8080
+      CORE_PUBLIC_URL: ${CORE_PUBLIC_URL:-http://127.0.0.1:18080}
+      GENERATOR_PUBLIC_URL: ${GENERATOR_PUBLIC_URL:-http://127.0.0.1:18081}
+      ANALYZER_URL: http://analyzer:8082
+      ANALYZER_PUBLIC_URL: ${ANALYZER_PUBLIC_URL:-http://127.0.0.1:18082}
+      RAG_PUBLIC_URL: ${RAG_PUBLIC_URL:-http://127.0.0.1:18083}
+      DATABASE_HOST: postgres
+      DATABASE_PORT: 5432
+      DATABASE_NAME: ${POSTGRES_DB:-gps_track_rag}
+      DATABASE_USER: rag_runtime
+      DATABASE_PASSWORD: ${RAG_DB_PASSWORD:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-https://api.openai.com/v1}
+      OPENAI_EMBEDDING_MODEL: ${OPENAI_EMBEDDING_MODEL:-text-embedding-3-small}
+      OPENAI_EMBEDDING_DIMENSIONS: ${OPENAI_EMBEDDING_DIMENSIONS:-1536}
+      LLM_PROVIDER: ${LLM_PROVIDER:-openai}
+      OPENAI_LLM_MODEL: ${OPENAI_LLM_MODEL:-gpt-4o-mini}
+      LLM_MAX_OUTPUT_TOKENS: ${LLM_MAX_OUTPUT_TOKENS:-512}
+      LLM_TEMPERATURE: ${LLM_TEMPERATURE:-0.1}
+      LLM_REQUEST_TIMEOUT_SECONDS: ${LLM_REQUEST_TIMEOUT_SECONDS:-45}
+      LLM_RETRY_COUNT: ${LLM_RETRY_COUNT:-1}
+      EMBEDDING_BATCH_SIZE: ${EMBEDDING_BATCH_SIZE:-64}
+      EMBEDDING_MAX_BATCH_TOKENS: ${EMBEDDING_MAX_BATCH_TOKENS:-24000}
+      EMBEDDING_MAX_DOCUMENT_TOKENS: ${EMBEDDING_MAX_DOCUMENT_TOKENS:-8191}
+      EMBEDDING_REQUEST_TIMEOUT_SECONDS: ${EMBEDDING_REQUEST_TIMEOUT_SECONDS:-30}
+      EMBEDDING_RETRY_COUNT: ${EMBEDDING_RETRY_COUNT:-2}
+      EMBEDDING_MAX_DOCUMENTS: ${EMBEDDING_MAX_DOCUMENTS:-10000}
+      HEARTBEAT_INTERVAL_SECONDS: ${HEARTBEAT_INTERVAL_SECONDS:-10}
+      MAX_LOCAL_JOBS: 1
+    ports:
+      - "127.0.0.1:${RAG_HOST_PORT:-18083}:8083"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      core:
+        condition: service_healthy
+      analyzer:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8083/health/ready', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    networks:
+      - rag_track_rag
+    restart: unless-stopped
+
+  routing:
+    image: ghcr.io/valhalla/valhalla:3.9.3
+    container_name: rag-track-rag-routing
+    environment:
+      ROUTING_MAP_URL: ${ROUTING_MAP_URL:-https://download.geofabrik.de/asia/kazakhstan/kazakhstan-latest.osm.pbf}
+      ROUTING_TILE_CONCURRENCY: ${ROUTING_TILE_CONCURRENCY:-4}
+      ROUTING_HOST: 0.0.0.0
+      ROUTING_PORT: 8002
+    volumes:
+      - rag_track_rag_routing_map:/data/map
+      - rag_track_rag_routing_tiles:/data/valhalla_tiles
+      - rag_track_rag_route_cache:/data/route-cache
+      - ./components/generator/docker/valhalla-init.sh:/usr/local/bin/valhalla-init.sh:ro
+    entrypoint: ["/bin/bash", "/usr/local/bin/valhalla-init.sh"]
+    ports:
+      - "127.0.0.1:${ROUTING_HOST_PORT:-8002}:8002"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8002/status >/dev/null"]
+      interval: 15s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+    networks:
+      - rag_track_rag
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: "${ROUTING_CPU_LIMIT:-4}"
+          memory: "${ROUTING_MEMORY_LIMIT:-12G}"
+
+networks:
+  rag_track_rag:
+    name: rag_track_rag_network
+
+volumes:
+  rag_track_rag_postgres_data:
+    name: rag_track_rag_postgres_data
+  rag_track_rag_routing_map:
+    name: rag_track_rag_routing_map
+  rag_track_rag_routing_tiles:
+    name: rag_track_rag_routing_tiles
+  rag_track_rag_route_cache:
+    name: rag_track_rag_route_cache
+  rag_track_rag_generator_staging:
+    name: rag_track_rag_generator_staging
+  rag_track_rag_analyzer_cache:
+    name: rag_track_rag_analyzer_cache

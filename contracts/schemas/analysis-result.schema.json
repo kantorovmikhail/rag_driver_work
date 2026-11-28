@@ -1,0 +1,270 @@
+{
+  "$defs": {
+    "ChunkingConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "strategy_id": {
+          "enum": ["hierarchical-baseline", "hierarchical-enriched"],
+          "default": "hierarchical-baseline",
+          "title": "Strategy Id",
+          "type": "string"
+        },
+        "strategy_version": {
+          "const": "1.0.0",
+          "default": "1.0.0",
+          "title": "Strategy Version",
+          "type": "string"
+        }
+      },
+      "title": "ChunkingConfig",
+      "type": "object"
+    },
+    "AnalysisConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0.0",
+          "default": "1.0.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "timezone": {
+          "default": "Asia/Almaty",
+          "title": "Timezone",
+          "type": "string"
+        },
+        "sampling": {
+          "$ref": "#/$defs/SamplingConfig"
+        },
+        "gap_detection": {
+          "$ref": "#/$defs/GapDetectionConfig"
+        },
+        "stop_detection": {
+          "$ref": "#/$defs/StopDetectionConfig"
+        },
+        "movement_detection": {
+          "$ref": "#/$defs/MovementDetectionConfig"
+        },
+        "outlier_detection": {
+          "$ref": "#/$defs/OutlierDetectionConfig"
+        },
+        "chunking": {
+          "$ref": "#/$defs/ChunkingConfig"
+        }
+      },
+      "title": "AnalysisConfig",
+      "type": "object"
+    },
+    "GapDetectionConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "minimum_gap_seconds": {
+          "default": 180,
+          "exclusiveMinimum": 0.0,
+          "maximum": 604800.0,
+          "title": "Minimum Gap Seconds",
+          "type": "number"
+        },
+        "median_interval_multiplier": {
+          "default": 3.0,
+          "exclusiveMinimum": 1.0,
+          "maximum": 100.0,
+          "title": "Median Interval Multiplier",
+          "type": "number"
+        }
+      },
+      "title": "GapDetectionConfig",
+      "type": "object"
+    },
+    "MovementDetectionConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "minimum_speed_kmh": {
+          "default": 5,
+          "exclusiveMinimum": 0.0,
+          "maximum": 300.0,
+          "title": "Minimum Speed Kmh",
+          "type": "number"
+        },
+        "minimum_duration_seconds": {
+          "default": 60,
+          "exclusiveMinimum": 0.0,
+          "maximum": 604800.0,
+          "title": "Minimum Duration Seconds",
+          "type": "number"
+        }
+      },
+      "title": "MovementDetectionConfig",
+      "type": "object"
+    },
+    "OutlierDetectionConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "suspicious_speed_kmh": {
+          "default": 150,
+          "exclusiveMinimum": 0.0,
+          "maximum": 1000.0,
+          "title": "Suspicious Speed Kmh",
+          "type": "number"
+        },
+        "minimum_jump_meters": {
+          "default": 200,
+          "exclusiveMinimum": 0.0,
+          "maximum": 100000.0,
+          "title": "Minimum Jump Meters",
+          "type": "number"
+        },
+        "return_radius_meters": {
+          "default": 100,
+          "exclusiveMinimum": 0.0,
+          "maximum": 10000.0,
+          "title": "Return Radius Meters",
+          "type": "number"
+        }
+      },
+      "title": "OutlierDetectionConfig",
+      "type": "object"
+    },
+    "SamplingConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "method": {
+          "const": "median",
+          "default": "median",
+          "title": "Method",
+          "type": "string"
+        }
+      },
+      "title": "SamplingConfig",
+      "type": "object"
+    },
+    "StopDetectionConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "radius_meters": {
+          "default": 50,
+          "exclusiveMinimum": 0.0,
+          "maximum": 10000.0,
+          "title": "Radius Meters",
+          "type": "number"
+        },
+        "minimum_duration_seconds": {
+          "default": 300,
+          "exclusiveMinimum": 0.0,
+          "maximum": 604800.0,
+          "title": "Minimum Duration Seconds",
+          "type": "number"
+        },
+        "minimum_observations": {
+          "default": 3,
+          "maximum": 100000,
+          "minimum": 2,
+          "title": "Minimum Observations",
+          "type": "integer"
+        }
+      },
+      "title": "StopDetectionConfig",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "analyzer_version": {
+      "title": "Analyzer Version",
+      "type": "string"
+    },
+    "configuration_schema_version": {
+      "title": "Configuration Schema Version",
+      "type": "string"
+    },
+    "event_schema_version": {
+      "title": "Event Schema Version",
+      "type": "string"
+    },
+    "effective_analysis_configuration": {
+      "$ref": "#/$defs/AnalysisConfig"
+    },
+    "analysis_config_hash": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Analysis Config Hash",
+      "type": "string"
+    },
+    "detector_versions": {
+      "additionalProperties": {
+        "additionalProperties": {
+          "type": "string"
+        },
+        "type": "object"
+      },
+      "title": "Detector Versions",
+      "type": "object"
+    },
+    "test_environment_id": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Test Environment Id"
+    },
+    "dataset_revision": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Dataset Revision"
+    },
+    "input_observations_checksum": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Input Observations Checksum",
+      "type": "string"
+    },
+    "semantic_result_checksum": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Semantic Result Checksum",
+      "type": "string"
+    },
+    "execution_duration_seconds": {
+      "minimum": 0.0,
+      "title": "Execution Duration Seconds",
+      "type": "number"
+    },
+    "execution_started_at": {
+      "format": "date-time",
+      "title": "Execution Started At",
+      "type": "string"
+    },
+    "execution_finished_at": {
+      "format": "date-time",
+      "title": "Execution Finished At",
+      "type": "string"
+    }
+  },
+  "required": [
+    "analyzer_version",
+    "configuration_schema_version",
+    "event_schema_version",
+    "effective_analysis_configuration",
+    "analysis_config_hash",
+    "detector_versions",
+    "input_observations_checksum",
+    "semantic_result_checksum",
+    "execution_duration_seconds",
+    "execution_started_at",
+    "execution_finished_at"
+  ],
+  "title": "AnalysisManifest",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gps-track-rag.local/schemas/analysis-result.schema.json"
+}

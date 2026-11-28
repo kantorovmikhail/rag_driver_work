@@ -1,0 +1,20 @@
+{% macro status_label(value) -%}
+{% set labels = {
+  "CANCELLED": "Cancelled",
+  "CANCELLING": "Cancelling",
+  "COMPLETED": "Completed",
+  "FAILED": "Failed",
+  "PENDING": "Waiting",
+  "READY": "Ready",
+  "RUNNING": "Running"
+} -%}
+{{ labels.get(value, value.replace("_", " ")|title if value else "Unknown") }}
+{%- endmacro %}
+
+{% macro status(value) -%}
+<span class="status status-{{ value|lower }}">{{ status_label(value) }}</span>
+{%- endmacro %}
+
+{% macro technical_id(label, value) -%}
+<details><summary>{{ label }}</summary><code>{{ value }}</code></details>
+{%- endmacro %}

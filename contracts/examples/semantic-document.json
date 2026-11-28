@@ -1,0 +1,93 @@
+{
+  "content": "Driver DR-001 — Руслан Макаров had an estimated GPS displacement speed of 80.1 km/h on an OSM road with an explicit reference speed limit of 60.0 km/h from 2026-01-05T01:49:00+00:00 through 2026-01-05T01:50:30+00:00. This is a possible-speeding signal, not a verified legal violation.",
+  "document_id": "ad8cf23e-017a-5426-b0f7-26c2785a989e",
+  "document_type": "POSSIBLE_SPEEDING",
+  "driver_code": "DR-001",
+  "driver_display_name": "Руслан Макаров",
+  "driver_first_name": "Руслан",
+  "driver_id": "55a868d5-35fd-5d36-ae45-bf7621cfb72b",
+  "driver_last_name": "Макаров",
+  "event_type": "POSSIBLE_SPEEDING",
+  "identity_fallback_used": false,
+  "title": "Possible Speeding",
+  "language": "en",
+  "metadata": {
+    "algorithm_versions": {
+      "geographic_enrichment": "geographic-enrichment:1.1.0",
+      "geographic_provider": "valhalla-trace-attributes:1.0.0",
+      "osm_administrative_boundaries": "osm-boundaries:1.0.0"
+    },
+    "chunking_strategy_id": "hierarchical-baseline",
+    "chunking_strategy_version": "1.0.0",
+    "driver_id": "55a868d5-35fd-5d36-ae45-bf7621cfb72b",
+    "estimated_distance_meters": null,
+    "estimated_duration_seconds": 90.0,
+    "estimated_speed_kmh": 80.06543878369479,
+    "estimated_token_count": 75,
+    "evidence_limitations": [
+      "Displacement speed is an estimate, not certified vehicle speed.",
+      "This is a possible-speeding signal, not a verified legal violation.",
+      "The reference limit comes from explicit OSM maxspeed tags.",
+      "The reported speed and limit are paired from one source interval."
+    ],
+    "geographic_enrichment_version": "1.1.0",
+    "geographic_provider_id": "valhalla-trace-attributes",
+    "geographic_provider_version": "1.0.0",
+    "hierarchy_level": "EVENT",
+    "historical_end_at": "2026-01-05T01:50:30+00:00",
+    "historical_start_at": "2026-01-05T01:49:00+00:00",
+    "match_quality": "HIGH",
+    "metrics": {
+      "place_distance_meters": null,
+      "road_reference_count": 2,
+      "source_interval_count": 3
+    },
+    "osm_pbf_checksum": "e7c331769d7d17ff7ecc1d6aa6033a6d6b2e592cbedc059bfc9e60659364aa21",
+    "parent_document_ids": [
+      "fbad94e4-6ad3-57aa-948c-0d1266c72a54"
+    ],
+    "place": null,
+    "reference_speed_limit_kmh": 60.0,
+    "road_references": [
+      {
+        "explicit_speed_limit_kmh": 60.0,
+        "modeled_speed_kmh": 60.0,
+        "name": "KАZ03, E 016, AH7, улица Мира",
+        "osm_highway": "trunk",
+        "raw_maxspeed": "60",
+        "road_class": "trunk",
+        "speed_limit_source": "OSM_EXPLICIT",
+        "valhalla_speed_limit_kmh": 60.0,
+        "way_id": 737357631
+      },
+      {
+        "explicit_speed_limit_kmh": 60.0,
+        "modeled_speed_kmh": 60.0,
+        "name": "KАZ03, E 016, AH7, улица Мира",
+        "osm_highway": "trunk",
+        "raw_maxspeed": "60",
+        "road_class": "trunk",
+        "speed_limit_source": "OSM_EXPLICIT",
+        "valhalla_speed_limit_kmh": 60.0,
+        "way_id": 328393809
+      }
+    ],
+    "speed_limit_provenance": "OSM_EXPLICIT"
+  },
+  "provenance": {
+    "analysis_configuration_checksum": "329a8f825eb36a63f81b4e344a721f65c31d8e245accc8b721cd503e9a6716ab",
+    "dataset_revision": 1,
+    "driver_identity_snapshot_checksum": "0d9c0c5edc38a2d5e88c7ecac7204b16e77cae4af441b2b1bb0af178575de37c",
+    "raw_observation_checksum": "adccdfdf0322962667736236ee74251c505181c9cc66a5aadcc43133622aff81",
+    "source_event_ids": [],
+    "source_trip_ids": [],
+    "source_summary_ids": [],
+    "source_interval_ids": [
+      "55a868d5-35fd-5d36-ae45-bf7621cfb72b/2026-01-05T01:49:00+00:00/2026-01-05T01:49:30+00:00",
+      "55a868d5-35fd-5d36-ae45-bf7621cfb72b/2026-01-05T01:49:30+00:00/2026-01-05T01:50:00+00:00",
+      "55a868d5-35fd-5d36-ae45-bf7621cfb72b/2026-01-05T01:50:00+00:00/2026-01-05T01:50:30+00:00"
+    ],
+    "source_semantic_result_checksum": "c3af1f7c31ab3dd8e9172edd06741fde5085ddf0835d918aa529f0be00f35d95",
+    "test_environment_id": "cdca4cb8-0dbe-4ce5-888b-a2c4ba4635d6"
+  }
+}

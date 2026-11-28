@@ -1,0 +1,24 @@
+- **Browser prohibition:** Never use browser-opening tools, the VS Code integrated browser, Chrome, Chromium, Firefox, Playwright, browser MCP/automation, screenshots, or alternative browser-based verification. Do not retry a failed or hung browser operation and do not ask for permission. UI acceptance is manual by the user. Verify only with terminal commands, HTTP clients, source/template inspection, JavaScript syntax checks, tests, PostgreSQL, and Docker diagnostics.
+
+# Agent Instructions
+- Read the architecture, component-boundaries, database, API, schema, and relevant session-plan documents before implementation.
+- Respect the independent component boundaries and data ownership rules.
+- Preserve the raw `location_history` contract; do not add derived movement fields to it.
+- Do not make unauthorized infrastructure or architecture changes.
+- Update affected contracts and session documentation whenever an approved change requires it.
+- Implement and test only the requested session scope.
+- Document assumptions and unresolved questions in the session report.
+- Never expose `ground_truth_events` or ground-truth content to Analyzer or RAG.
+- Never commit secrets or credentials.
+- Never report unexecuted tests or validation as successful.
+- Create `docs/session-reports/session-NN.md` after each implementation session.
+- Use one stable Docker Compose project identity: `rag-track-rag`.
+- Use configured host ports from `.env`; never automatically select another occupied port.
+- Audit relevant listening ports and container labels before stopping project containers.
+- Before integration testing, safely stop the existing project environment and recreate containers from the current build, preserving all named volumes.
+- Check for active jobs and complete or cancel them safely before stopping services.
+- Do not stop or modify Docker projects unrelated to `rag_driver_work`.
+- Verify container ownership and workspace labels before removal.
+- Clearly distinguish terminal/HTTP/static checks from user-performed visual and accessibility acceptance.
+- Reuse `components/ui` as the shared CSS and HTMX asset source for Core and Generator.
+- Detailed sources of truth: [docs/architecture.md](docs/architecture.md), [docs/component-boundaries.md](docs/component-boundaries.md), [contracts/database/](contracts/database/), and [contracts/api/](contracts/api/).

@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% import "macros.html" as ui %}
+{% block title %}Core — GPS Track RAG Assistant{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div>
+    <span class="eyebrow">Control plane</span>
+    <h1>Core dashboard</h1>
+  </div>
+</div>
+
+<section class="stats-grid" aria-label="Infrastructure overview">
+  <article class="stat-card"><span class="stat-label">Infrastructure readiness</span><strong class="stat-value {{ 'positive' if infra.ready else 'negative' }}">{{ infra.state|replace("_", " ")|title }}</strong></article>
+  <article class="stat-card"><span class="stat-label">PostgreSQL</span><strong class="stat-value {{ 'positive' if infra.postgres_ready else 'negative' }}">{{ "Connected" if infra.postgres_ready else "Unavailable" }}</strong></article>
+  <article class="stat-card"><span class="stat-label">pgvector</span><strong class="stat-value {{ 'positive' if infra.ready else 'negative' }}">{{ "Available" if infra.ready else "Unavailable" }}</strong></article>
+  <article class="stat-card"><span class="stat-label">Migration status</span><strong class="stat-value {{ 'positive' if infra.migrations else 'negative' }}">{{ "Ready" if infra.migrations else "Unavailable" }}</strong></article>
+  <article class="stat-card" id="total-tests-stat"><span class="stat-label">Test environments</span><strong class="stat-value">{{ total_tests }}</strong></article>
+  <article class="stat-card"><span class="stat-label">Active jobs</span><strong class="stat-value">{{ active_count }}</strong></article>
+  <article class="stat-card"><span class="stat-label">Application version</span><strong class="stat-value">{{ version }}</strong></article>
+</section>
+
+<section class="card create-card">
+  <div class="section-header"><div><h2>Create test environment</h2></div></div>
+  <form id="create-test-form" class="create-form"
+    hx-post="/ui/tests"
+    hx-include="#page-size-control"
+    hx-target="#operation-response"
+    hx-swap="none"
+    hx-on::after-request="if(event.detail.successful) this.reset()">
+    <div class="field">
+      <label for="test-name">Name</label>
+      <input id="test-name" name="name" maxlength="100" required placeholder="e.g. Baseline route test">
+      <div id="create-name-error" class="field-error" aria-live="polite"></div>
+    </div>
+    <div class="field">
+      <label for="test-description">Description</label>
+      <input id="test-description" name="description" maxlength="2000" placeholder="Optional description">
+    </div>
+    <button type="submit" class="button button-primary create-button">Create test</button>
+  </form>
+</section>
+
+{% include "fragments/test-table.html" %}
+{% endblock %}

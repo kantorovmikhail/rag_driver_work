@@ -1,0 +1,82 @@
+[
+  {
+    "accepted_observation_count": 6430,
+    "average_estimated_movement_speed_kmh": 71.26805305910776,
+    "driver_id": "55a868d5-35fd-5d36-ae45-bf7621cfb72b",
+    "estimated_observed_movement_distance_meters": 1781344.9862123984,
+    "gps_outlier_count": 0,
+    "historical_end_at": "2026-01-07T05:34:42Z",
+    "historical_start_at": "2026-01-05T00:00:30Z",
+    "invalid_observation_count": 0,
+    "maximum_reliable_interval_speed_kmh": 100.36285563141935,
+    "movement_segment_count": 22,
+    "observation_gap_count": 0,
+    "observation_gap_duration_seconds": 0.0,
+    "observation_horizon_seconds": 192852.0,
+    "observation_interval_count": 6429,
+    "observed_movement_duration_seconds": 89982.0,
+    "observed_stop_duration_seconds": 102840.0,
+    "raw_observation_count": 6430,
+    "sampling_estimate": {
+      "interval_count": 6429,
+      "intervals_used": 6429,
+      "limitations": [],
+      "maximum_interval_seconds": 30.0,
+      "median_interval_seconds": 30.0,
+      "minimum_interval_seconds": 12.0,
+      "quantiles_seconds": {
+        "p25": 30.0,
+        "p50": 30.0,
+        "p75": 30.0,
+        "p90": 30.0
+      },
+      "reliability": "HIGH",
+      "status": "ESTIMATED",
+      "variability_seconds": 0.0
+    },
+    "stop_count": 21,
+    "unknown_or_unreliable_duration_seconds": 30.0,
+    "unusable_interval_count": 0,
+    "usable_interval_count": 6429
+  },
+  {
+    "accepted_observation_count": 6383,
+    "average_estimated_movement_speed_kmh": 71.25038865689245,
+    "driver_id": "746c2a3d-c5f2-5cfa-a4e1-e41c6cc72a57",
+    "estimated_observed_movement_distance_meters": 1781517.009492461,
+    "gps_outlier_count": 0,
+    "historical_end_at": "2026-01-07T05:11:13Z",
+    "historical_start_at": "2026-01-05T00:00:30Z",
+    "invalid_observation_count": 0,
+    "maximum_reliable_interval_speed_kmh": 100.3622729586816,
+    "movement_segment_count": 19,
+    "observation_gap_count": 0,
+    "observation_gap_duration_seconds": 0.0,
+    "observation_horizon_seconds": 191443.0,
+    "observation_interval_count": 6382,
+    "observed_movement_duration_seconds": 90013.0,
+    "observed_stop_duration_seconds": 101430.0,
+    "raw_observation_count": 6383,
+    "sampling_estimate": {
+      "interval_count": 6382,
+      "intervals_used": 6382,
+      "limitations": [],
+      "maximum_interval_seconds": 30.0,
+      "median_interval_seconds": 30.0,
+      "minimum_interval_seconds": 13.0,
+      "quantiles_seconds": {
+        "p25": 30.0,
+        "p50": 30.0,
+        "p75": 30.0,
+        "p90": 30.0
+      },
+      "reliability": "HIGH",
+      "status": "ESTIMATED",
+      "variability_seconds": 0.0
+    },
+    "stop_count": 18,
+    "unknown_or_unreliable_duration_seconds": 0.0,
+    "unusable_interval_count": 0,
+    "usable_interval_count": 6382
+  }
+]

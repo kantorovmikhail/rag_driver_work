@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% import "macros.html" as ui %}
+{% block content %}
+<h1>Generator dashboard</h1>
+<section class="cards">
+  <article class="card"><span>Core</span><strong>{{ "Ready" if core_ready else "Unavailable" }}</strong></article>
+  <article class="card"><span>PostgreSQL</span><strong>{{ "Ready" if postgres_ready else "Unavailable" }}</strong></article>
+  <article class="card"><span>Routing</span><strong>{{ "Ready" if routing_ready else "Unavailable" }}</strong></article>
+  <article class="card"><span>Active jobs</span><strong>{{ jobs|selectattr("status", "in", ["PENDING","RUNNING","CANCELLING"])|list|length }}</strong></article>
+</section>
+
+<section class="card form-card">
+  <h2>Start generation</h2>
+  <form id="generation-form" method="post" action="/api/v1/generation/jobs" data-confirm-replace="true">
+    <label>Test environment
+      <select name="target_test_id" id="target_test_id">
+        {% for test in tests %}
+        <option value="{{ test.id }}" {% if selected_test_id == test.id %}selected{% endif %}>{{ test.name }} — {{ ui.status_label(test.status) }} — revision {{ test.dataset_revision }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Route
+      <select name="route_id" id="route_id">
+        {% for route in routes %}
+        <option value="{{ route.id }}" {% if not route.available %}disabled{% endif %}>{{ route.name }}{% if not route.available %} — unavailable{% endif %}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Publication mode
+      <select name="generation_mode" id="generation_mode"><option value="REPLACE">Replace dataset</option><option value="APPEND">Add to dataset</option></select>
+    </label>
+    <label>Driver count <input name="driver_count" type="number" min="1" max="100" value="1" required></label>
+    <label>Historical start <input name="start_at" type="datetime-local" value="2026-01-05T00:00"></label>
+    <label>GPS interval (seconds) <input name="gps_sampling_interval_seconds" type="number" min="1" value="60"></label>
+    <label>Random seed
+      <span class="seed-input">
+        <input name="random_seed" type="number" min="0" max="9007199254740991" step="1" value="20260105" required aria-describedby="seed-help">
+        <button id="generate-seed" type="button" class="button button-secondary">Generate seed</button>
+      </span>
+      <small id="seed-help">A seed makes motion, GPS noise, anomalies, and random profile assignments repeatable. Reuse the same seed and configuration to reproduce a dataset.</small>
+    </label>
+    <label>Driving profile
+      <select name="driving_profile"><option value="CALM">Calm</option><option value="MODERATE" selected>Moderate</option><option value="AGGRESSIVE">Aggressive</option><option value="MIXED">Mixed</option><option value="CUSTOM">Custom</option></select>
+    </label>
+    <label>Driver profile assignment
+      <select name="profile_assignment" id="profile_assignment">
+        <option value="uniform">Same / uniform profile for all drivers</option>
+        <option value="individual">Choose each driver's profile</option>
+        <option value="random">Random profile per driver (seeded)</option>
+      </select>
+      <small>Individual choices and seeded random assignments are saved as per-driver overrides.</small>
+    </label>
+    <fieldset id="random-profile-probabilities" class="driver-profile-controls" hidden>
+      <legend>Random profile probabilities (must total 100%)</legend>
+      <label>Calm %
+        <input name="profile_probability_calm" type="number" min="0" max="100" step="1" value="30" required>
+      </label>
+      <label>Moderate %
+        <input name="profile_probability_moderate" type="number" min="0" max="100" step="1" value="50" required>
+      </label>
+      <label>Aggressive %
+        <input name="profile_probability_aggressive" type="number" min="0" max="100" step="1" value="20" required>
+      </label>
+      <output id="profile-probability-total" aria-live="polite">Total: 100%</output>
+    </fieldset>
+    <div id="driver-profile-controls" class="driver-profile-controls" hidden aria-live="polite"></div>
+    <details id="custom-profile-controls" hidden>
+      <summary>Custom driving profile parameters</summary>
+      <label>Target speed km/h <input name="custom_target_speed_kmh" type="number" min="0" step="0.1" value="80"></label>
+      <label>Acceleration m/s² <input name="custom_acceleration_mps2" type="number" min="0" step="0.01" value="0.5"></label>
+      <label>Deceleration m/s² <input name="custom_deceleration_mps2" type="number" min="0" step="0.01" value="0.8"></label>
+      <label>Speed variability km/h <input name="custom_speed_variability_kmh" type="number" min="0" step="0.1" value="0"></label>
+      <label>Speeding frequency per driving hour <input name="custom_speeding_frequency_per_driving_hour" type="number" min="0" step="0.01" value="0"></label>
+    </details>
+    <details>
+      <summary>Vehicle and GPS settings</summary>
+      <label>Gross weight tonnes <input name="gross_vehicle_weight_tonnes" type="number" value="40"></label>
+      <label>Axle load tonnes <input name="axle_load_tonnes" type="number" value="11.5"></label>
+      <label>Height metres <input name="height_meters" type="number" value="4"></label>
+      <label>Width metres <input name="width_meters" type="number" value="2.55"></label>
+      <label>Length metres <input name="length_meters" type="number" value="18.75"></label>
+      <label>GPS position error metres <input name="horizontal_error_meters" type="number" value="5"></label>
+    </details>
+  </form>
+  <button id="start-button" type="button">Validate and start</button>
+  <div id="start-error" class="error" role="alert"></div>
+</section>
+
+<section class="card">
+  <h2>Recent jobs</h2>
+  <table><thead><tr><th>Job</th><th>Status</th><th>Progress</th><th>Dataset</th></tr></thead>
+  <tbody>{% for job in jobs %}
+    <tr>
+      <td><a href="/generation/{{ job.id }}">View generation job</a>{% if job.created_at %}<br><small>{{ job.created_at|readable_timestamp }}</small>{% endif %}<details><summary>Technical job ID</summary><code>{{ job.id }}</code></details></td>
+      <td>{{ ui.status(job.status) }}</td><td>{{ job.progress }}%</td><td>{{ job.test_name }}</td>
+    </tr>
+  {% else %}<tr><td colspan="4">No generation jobs</td></tr>{% endfor %}</tbody></table>
+</section>
+<script src="/static/app.js?v=20261127-080"></script>
+{% endblock %}

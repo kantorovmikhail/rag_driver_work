@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Analyzer — GPS Track RAG{% endblock %}</title>
+  <link rel="stylesheet" href="/static/design-system.css?v=20261127-080">
+  <link rel="stylesheet" href="/static/analyzer.css?v=20261126-063">
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <a class="brand" href="/" aria-label="GPS Track RAG Analyzer home">
+        <span class="brand-mark">RAG</span>
+        <span class="brand-name">GPS Track RAG Assistant</span>
+      </a>
+      <nav class="main-nav" aria-label="Components">
+        <a class="nav-link" href="{{ core_public_url }}/">Core</a>
+        <a class="nav-link" href="{{ generator_public_url }}/">Generator</a>
+        <a class="nav-link active" href="{{ analyzer_public_url }}/" aria-current="page">Analyzer</a>
+        <a class="nav-link" href="{{ rag_public_url }}/{% if test_id is defined and test_id %}?test_id={{ test_id }}{% endif %}">RAG</a>
+        <span class="nav-link disabled" aria-disabled="true">Evaluation</span>
+      </nav>
+      <div class="component-label">Analyzer</div>
+    </div>
+  </header>
+  <main class="app-main">
+    {% block content %}{% endblock %}
+  </main>
+  <script src="/static/htmx.min.js?v=20261125"></script>
+</body>
+</html>

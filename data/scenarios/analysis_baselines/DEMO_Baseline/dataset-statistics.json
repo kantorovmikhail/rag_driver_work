@@ -1,0 +1,16 @@
+{
+  "aggregated_observed_movement_distance_meters": 213020.2223085114,
+  "data_quality_warning_count": 0,
+  "detected_events_by_type": {
+    "GPS_OUTLIER": 0,
+    "MOVEMENT": 2,
+    "OBSERVATION_GAP": 0,
+    "STOP": 1
+  },
+  "input_driver_count": 1,
+  "insufficient_data_driver_count": 0,
+  "successfully_analyzed_driver_count": 1,
+  "total_raw_observations": 182,
+  "total_unusable_intervals": 0,
+  "total_usable_intervals": 181
+}

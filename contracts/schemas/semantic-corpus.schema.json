@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/schemas/semantic-corpus.schema.json",
+  "title": "SemanticCorpusMetadata",
+  "oneOf": [
+    {"$ref": "#/$defs/enrichmentMetadata"},
+    {"$ref": "#/$defs/corpusManifest"}
+  ],
+  "$defs": {
+    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "base": {
+      "type": "object",
+      "properties": {
+        "test_environment_id": {"type": "string", "format": "uuid"},
+        "dataset_revision": {"type": "integer", "minimum": 0},
+        "raw_observation_checksum": {"$ref": "#/$defs/sha256"},
+        "driver_identity_snapshot_checksum": {"$ref": "#/$defs/sha256"},
+        "analysis_configuration_checksum": {"$ref": "#/$defs/sha256"},
+        "source_semantic_result_checksum": {"$ref": "#/$defs/sha256"},
+        "semantic_corpus_checksum": {"$ref": "#/$defs/sha256"}
+      },
+      "required": [
+        "test_environment_id",
+        "dataset_revision",
+        "raw_observation_checksum",
+        "driver_identity_snapshot_checksum",
+        "analysis_configuration_checksum",
+        "source_semantic_result_checksum",
+        "semantic_corpus_checksum"
+      ]
+    },
+    "enrichmentMetadata": {
+      "allOf": [
+        {"$ref": "#/$defs/base"},
+        {
+          "type": "object",
+          "properties": {
+            "driver_count": {"type": "integer", "minimum": 0},
+            "document_count": {"type": "integer", "minimum": 0},
+            "missing_identity_driver_ids": {
+              "type": "array",
+              "items": {"type": "string", "format": "uuid"}
+            },
+            "chunking_strategy_id": {"type": "string"},
+            "chunking_strategy_version": {"type": "string"},
+            "document_counts_by_type": {
+              "type": "object",
+              "additionalProperties": {"type": "integer", "minimum": 0}
+            },
+            "estimated_token_count": {"type": "integer", "minimum": 0}
+          },
+          "required": [
+            "driver_count",
+            "document_count",
+            "missing_identity_driver_ids",
+            "chunking_strategy_id",
+            "chunking_strategy_version",
+            "document_counts_by_type",
+            "estimated_token_count"
+          ]
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "corpusManifest": {
+      "allOf": [
+        {"$ref": "#/$defs/base"},
+        {
+          "type": "object",
+          "properties": {
+            "document_count": {"type": "integer", "minimum": 0},
+            "chunking_strategy_id": {"type": "string"},
+            "chunking_strategy_version": {"type": "string"},
+            "document_counts_by_type": {
+              "type": "object",
+              "additionalProperties": {"type": "integer", "minimum": 0}
+            },
+            "estimated_token_count": {"type": "integer", "minimum": 0}
+          },
+          "required": [
+            "document_count",
+            "chunking_strategy_id",
+            "chunking_strategy_version",
+            "document_counts_by_type",
+            "estimated_token_count"
+          ]
+        }
+      ],
+      "unevaluatedProperties": false
+    }
+  }
+}

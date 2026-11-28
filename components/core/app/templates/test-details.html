@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% import "macros.html" as ui %}
+{% block title %}{{ test.name }} — Core{% endblock %}
+{% block content %}
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="/">Core</a><span>/</span><a href="/">Test environments</a><span>/</span><span>{{ test.name }}</span>
+</nav>
+<a class="back-link" href="/">&larr; Back to test environments</a>
+<a class="back-link" href="{{ generator_public_url }}/?test_id={{ test.id }}">Open this test in Generator &rarr;</a>
+<a class="back-link" href="{{ analyzer_public_url }}/?test_id={{ test.id }}">Open this test in Analyzer &rarr;</a>
+
+<div class="test-heading">
+  <div>
+    <span class="eyebrow">Test environment</span>
+    <h1>{{ test.name }}</h1>
+    <p class="test-description">{{ test.description or "No description." }}</p>
+  </div>
+  {{ ui.status(test.status) }}
+</div>
+
+<nav class="test-section-nav" aria-label="Test environment sections">
+  <a href="#overview">Overview</a>
+  <a href="#gps-tracks">GPS Tracks</a>
+  <a href="/tests/{{ test.id }}?tab=history#test-jobs-panel">Generation runs</a>
+  <a href="/tests/{{ test.id }}?tab=active#test-jobs-panel">Jobs</a>
+</nav>
+
+<section id="overview" aria-labelledby="overview-heading">
+<h2 id="overview-heading" class="visually-hidden">Overview</h2>
+<section class="stats-grid dataset-grid" aria-label="Dataset overview">
+  <article class="stat-card"><span class="stat-label">Drivers</span><strong class="stat-value">{{ stats.counts.users }}</strong></article>
+  <article class="stat-card"><span class="stat-label">GPS observations</span><strong class="stat-value">{{ stats.counts.observations }}</strong></article>
+  <article class="stat-card"><span class="stat-label">Dataset revision</span><strong class="stat-value">{{ stats.dataset_revision }}</strong></article>
+  <article class="stat-card"><span class="stat-label">Generation runs</span><strong class="stat-value">{{ stats.counts.generation_runs }}</strong></article>
+  <article class="stat-card"><span class="stat-label">Ground-truth events</span><strong class="stat-value">{{ stats.counts.ground_truth_events }}</strong></article>
+  <article class="stat-card"><span class="stat-label">Active jobs</span><strong class="stat-value">{{ active_jobs|length }}</strong></article>
+</section>
+
+<section class="card technical-card">
+  <details>
+    <summary>Technical information</summary>
+    <dl class="technical-grid">
+      <div><dt>Test UUID</dt><dd><code>{{ test.id }}</code><button type="button" class="copy-button" data-copy="{{ test.id }}">Copy</button></dd></div>
+      <div><dt>PostgreSQL schema</dt><dd><code>{{ test.schema_name }}</code><button type="button" class="copy-button" data-copy="{{ test.schema_name }}">Copy</button></dd></div>
+      <div><dt>Created at</dt><dd><time data-iso="{{ test.created_at }}">{{ test.created_at }}</time></dd></div>
+      <div><dt>Updated at</dt><dd><time data-iso="{{ test.updated_at }}">{{ test.updated_at }}</time></dd></div>
+      <div><dt>Migration status</dt><dd>{{ migration_status }}</dd></div>
+    </dl>
+  </details>
+</section>
+</section>
+
+<section id="gps-tracks" class="card gps-tracks-card"
+  data-test-id="{{ test.id }}"
+  aria-labelledby="gps-tracks-heading">
+  <div class="section-header">
+    <div>
+      <h2 id="gps-tracks-heading">GPS Tracks</h2>
+      <p class="gps-help">Raw observations from the active dataset. Historical generation runs are not required.</p>
+    </div>
+    <span class="record-count" data-gps-revision>Dataset revision {{ stats.dataset_revision }}</span>
+  </div>
+  <div class="gps-controls">
+    <label class="field gps-driver-field">
+      <span>Drivers <small>(select up to 20; colors stay stable)</small></span>
+      <select data-gps-drivers multiple size="5" aria-label="Select GPS track drivers" disabled></select>
+    </label>
+    <div class="gps-selection-actions">
+      <button class="button button-secondary" type="button" data-gps-select-all disabled>Select all</button>
+      <button class="button button-secondary" type="button" data-gps-clear disabled>Clear</button>
+    </div>
+    <label class="field">
+      <span>Time range</span>
+      <select data-gps-range-mode>
+        <option value="all">Entire dataset</option>
+        <option value="date">Historical date</option>
+        <option value="custom">Custom start and end</option>
+      </select>
+    </label>
+    <label class="field" data-gps-date-field hidden>
+      <span>Historical date</span>
+      <input type="date" data-gps-date>
+    </label>
+    <label class="field" data-gps-start-field hidden>
+      <span>Start timestamp (local time)</span>
+      <input type="datetime-local" data-gps-start>
+    </label>
+    <label class="field" data-gps-end-field hidden>
+      <span>End timestamp (local time)</span>
+      <input type="datetime-local" data-gps-end>
+    </label>
+    <label class="gps-checkbox">
+      <input type="checkbox" data-gps-markers>
+      Show observation points
+    </label>
+    <button class="button button-primary" type="button" data-gps-apply disabled>Show tracks</button>
+  </div>
+  <p class="gps-range" data-gps-dataset-range>Loading dataset time range…</p>
+  <p class="gps-status" data-gps-status role="status" aria-live="polite">Loading GPS drivers…</p>
+  <div class="gps-statistics" data-gps-statistics hidden>
+    <span>Observations in range: <strong data-gps-observation-count>0</strong></span>
+    <span>Points displayed: <strong data-gps-displayed-count>0</strong></span>
+    <span>Displayed range: <strong data-gps-selected-range>—</strong></span>
+  </div>
+  <div class="gps-legend" data-gps-legend aria-label="Driver track legend"></div>
+  <div class="gps-map-shell">
+    <div class="gps-map-controls" aria-label="Map controls">
+      <button class="button button-secondary" type="button" data-gps-zoom-in aria-label="Zoom in">+</button>
+      <button class="button button-secondary" type="button" data-gps-zoom-out aria-label="Zoom out">−</button>
+      <button class="button button-secondary" type="button" data-gps-reset-view>Fit tracks</button>
+    </div>
+    <svg class="gps-map" data-gps-map viewBox="0 0 1000 560"
+      role="img" aria-label="Map of selected GPS tracks" tabindex="0">
+      <text x="500" y="280" text-anchor="middle" class="gps-map-placeholder">
+        Select drivers to display GPS tracks
+      </text>
+    </svg>
+  </div>
+  <p class="gps-attribution">GPS coordinates are displayed in WGS84. Track lines break at observation gaps over 5 minutes. No external tile service is used; map data is not fetched from the internet.</p>
+</section>
+
+{% include "fragments/test-jobs.html" %}
+
+<section class="details-delete card">
+  <div><strong>Delete test environment</strong><p>This permanently removes this test schema and metadata.</p></div>
+  <button type="button" class="button button-danger"
+    data-confirm-delete
+    hx-post="/ui/tests/{{ test.id }}/delete"
+    hx-vals='{"redirect": true}'
+    hx-target="#operation-response"
+    hx-swap="none">Delete test</button>
+</section>
+<script defer src="/static/gps-tracks.js?v=20261126-052"></script>
+{% endblock %}

@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Generation job</h1>
+<div id="job-panel" hx-get="/ui/jobs/{{ job.id }}" hx-trigger="every 5s" hx-swap="innerHTML">
+  {% include "job_fragment.html" %}
+</div>
+{% endblock %}

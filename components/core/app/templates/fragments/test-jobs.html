@@ -1,0 +1,74 @@
+{% import "macros.html" as ui %}
+<section id="test-jobs-panel" class="card jobs-card"
+  hx-get="/ui/tests/{{ test.id }}/jobs?tab={{ tab }}&component={{ component or '' }}&job_status={{ job_status or '' }}&page={{ history_page.page }}&page_size={{ history_page.page_size }}"
+  hx-trigger="every 10s"
+  hx-swap="outerHTML">
+  <div class="section-header"><h2>Jobs</h2><span class="record-count">Auto-refreshes every 10 seconds</span></div>
+  <div class="tabs" role="tablist">
+    <a role="tab" class="{% if tab == 'active' %}active{% endif %}" href="/tests/{{ test.id }}?tab=active">
+      Active jobs <span>{{ active_jobs|length }}</span>
+    </a>
+    <a role="tab" class="{% if tab == 'history' %}active{% endif %}" href="/tests/{{ test.id }}?tab=history">
+      History <span>{{ history_page.total }}</span>
+    </a>
+  </div>
+  {% if tab == 'active' %}
+  <div class="job-list">
+    {% for job in active_jobs %}
+    <article class="job-card">
+      <div class="job-card-header"><strong>{{ job.component }}</strong>{{ ui.status(job.status) }}</div>
+      <span class="job-type">{{ job.job_type|replace("_", " ")|title }}</span>
+      <div class="progress-label"><span>Progress</span><strong>{{ job.progress|float|round(0) }}%</strong></div>
+      <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ job.progress|float|round(0) }}"><div class="progress-fill" style="width: {{ job.progress }}%"></div></div>
+      <dl class="job-meta">
+        <div><dt>Started</dt><dd><time data-iso="{{ job.started_at }}">{{ job.started_at or "—" }}</time></dd></div>
+        <div><dt>Heartbeat</dt><dd><time data-iso="{{ job.heartbeat_at }}">{{ job.heartbeat_at or "—" }}</time></dd></div>
+      </dl>
+      {% if job.status in ['PENDING','RUNNING','CANCELLING'] %}
+      <button type="button" class="button button-danger-quiet"
+        hx-post="/ui/jobs/{{ job.id }}/cancel" hx-target="#notification" hx-swap="innerHTML">Cancel</button>
+      {% endif %}
+    </article>
+    {% else %}
+    <div class="empty-state">No active jobs.</div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <form class="job-filters" action="/tests/{{ test.id }}" method="get">
+    <input type="hidden" name="tab" value="history">
+    <label>Component<select name="component"><option value="">All</option>{% for value in ['core','generator','analyzer','rag','evaluation'] %}<option value="{{ value }}" {% if component == value %}selected{% endif %}>{{ value|title }}</option>{% endfor %}</select></label>
+    <label>Status<select name="job_status"><option value="">All</option>{% for value in ['COMPLETED','FAILED','CANCELLED'] %}<option value="{{ value }}" {% if job_status == value %}selected{% endif %}>{{ value|title }}</option>{% endfor %}</select></label>
+    <button type="submit" class="button button-secondary">Filter</button>
+  </form>
+  <div class="table-scroll">
+    <table class="data-table">
+      <thead><tr><th>Component</th><th>Job type</th><th>Status</th><th class="numeric">Progress</th><th>Created</th><th>Duration</th><th>Error</th><th>Details</th></tr></thead>
+      <tbody>
+      {% for job in history %}
+      <tr>
+        <td>{{ job.component|title }}</td><td>{{ job.job_type|replace("_", " ")|title }}</td><td>{{ ui.status(job.status) }}</td><td class="numeric">{{ job.progress }}%</td>
+        <td><time data-iso="{{ job.created_at }}">{{ job.created_at }}</time></td>
+        <td>{{ job.duration or "—" }}</td>
+        <td>{{ job.error_details.message if job.error_details and job.error_details.message else "—" }}</td>
+        <td><details class="job-details"><summary>View</summary><code>{{ job.id }}</code>{% if job.error_details %}<pre>{{ job.error_details|tojson(indent=2) }}</pre>{% endif %}</details></td>
+      </tr>
+      {% else %}
+      <tr><td colspan="8"><div class="empty-state">No completed jobs.</div></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% set start = (history_page.page - 1) * history_page.page_size + 1 if history_page.total else 0 %}
+  {% set end = [history_page.page * history_page.page_size, history_page.total]|min %}
+  <div class="pagination">
+    <span class="pagination-range">Showing {{ start }}–{{ end }} of {{ history_page.total }}</span>
+    <nav class="pagination-controls" aria-label="Job history pagination">
+      <a class="page-button {% if history_page.page <= 1 %}disabled{% endif %}"
+        {% if history_page.page > 1 %}href="/tests/{{ test.id }}?tab=history&component={{ component or '' }}&job_status={{ job_status or '' }}&page={{ history_page.page - 1 }}&page_size={{ history_page.page_size }}"{% endif %}>Previous</a>
+      <span class="page-button active" aria-current="page">{{ history_page.page }}</span>
+      <a class="page-button {% if history_page.page >= history_page.pages %}disabled{% endif %}"
+        {% if history_page.page < history_page.pages %}href="/tests/{{ test.id }}?tab=history&component={{ component or '' }}&job_status={{ job_status or '' }}&page={{ history_page.page + 1 }}&page_size={{ history_page.page_size }}"{% endif %}>Next</a>
+    </nav>
+  </div>
+  {% endif %}
+</section>

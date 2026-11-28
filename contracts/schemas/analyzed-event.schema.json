@@ -1,0 +1,421 @@
+{
+  "$defs": {
+    "EvidenceQuality": {
+      "enum": [
+        "HIGH",
+        "MEDIUM",
+        "LOW",
+        "UNKNOWN"
+      ],
+      "title": "EvidenceQuality",
+      "type": "string"
+    },
+    "EvidenceReference": {
+      "additionalProperties": false,
+      "properties": {
+        "observation_count": {
+          "minimum": 1,
+          "title": "Observation Count",
+          "type": "integer"
+        },
+        "first_observation": {
+          "$ref": "#/$defs/ObservationReference"
+        },
+        "last_observation": {
+          "$ref": "#/$defs/ObservationReference"
+        },
+        "rule": {
+          "title": "Rule",
+          "type": "string"
+        },
+        "limitations": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Limitations",
+          "type": "array"
+        }
+      },
+      "required": [
+        "observation_count",
+        "first_observation",
+        "last_observation",
+        "rule"
+      ],
+      "title": "EvidenceReference",
+      "type": "object"
+    },
+    "GapAttributes": {
+      "additionalProperties": false,
+      "properties": {
+        "elapsed_gap_seconds": {
+          "exclusiveMinimum": 0.0,
+          "title": "Elapsed Gap Seconds",
+          "type": "number"
+        },
+        "displacement_meters": {
+          "minimum": 0.0,
+          "title": "Displacement Meters",
+          "type": "number"
+        },
+        "estimated_sampling_interval_seconds": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Estimated Sampling Interval Seconds"
+        },
+        "applied_gap_threshold_seconds": {
+          "exclusiveMinimum": 0.0,
+          "title": "Applied Gap Threshold Seconds",
+          "type": "number"
+        },
+        "cause": {
+          "const": "UNKNOWN",
+          "default": "UNKNOWN",
+          "title": "Cause",
+          "type": "string"
+        }
+      },
+      "required": [
+        "elapsed_gap_seconds",
+        "displacement_meters",
+        "applied_gap_threshold_seconds"
+      ],
+      "title": "GapAttributes",
+      "type": "object"
+    },
+    "MovementAttributes": {
+      "additionalProperties": false,
+      "properties": {
+        "interval_count": {
+          "minimum": 1,
+          "title": "Interval Count",
+          "type": "integer"
+        },
+        "estimated_distance_meters": {
+          "minimum": 0.0,
+          "title": "Estimated Distance Meters",
+          "type": "number"
+        },
+        "time_weighted_average_speed_kmh": {
+          "minimum": 0.0,
+          "title": "Time Weighted Average Speed Kmh",
+          "type": "number"
+        },
+        "maximum_interval_estimated_speed_kmh": {
+          "minimum": 0.0,
+          "title": "Maximum Interval Estimated Speed Kmh",
+          "type": "number"
+        },
+        "start_latitude": {
+          "maximum": 90.0,
+          "minimum": -90.0,
+          "title": "Start Latitude",
+          "type": "number"
+        },
+        "start_longitude": {
+          "maximum": 180.0,
+          "minimum": -180.0,
+          "title": "Start Longitude",
+          "type": "number"
+        },
+        "end_latitude": {
+          "maximum": 90.0,
+          "minimum": -90.0,
+          "title": "End Latitude",
+          "type": "number"
+        },
+        "end_longitude": {
+          "maximum": 180.0,
+          "minimum": -180.0,
+          "title": "End Longitude",
+          "type": "number"
+        }
+      },
+      "required": [
+        "interval_count",
+        "estimated_distance_meters",
+        "time_weighted_average_speed_kmh",
+        "maximum_interval_estimated_speed_kmh",
+        "start_latitude",
+        "start_longitude",
+        "end_latitude",
+        "end_longitude"
+      ],
+      "title": "MovementAttributes",
+      "type": "object"
+    },
+    "ObservationReference": {
+      "additionalProperties": false,
+      "properties": {
+        "observation_index": {
+          "minimum": 0,
+          "title": "Observation Index",
+          "type": "integer"
+        },
+        "recorded_at": {
+          "format": "date-time",
+          "title": "Recorded At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "observation_index",
+        "recorded_at"
+      ],
+      "title": "ObservationReference",
+      "type": "object"
+    },
+    "OutlierAttributes": {
+      "additionalProperties": false,
+      "properties": {
+        "detection_kind": {
+          "const": "ISOLATED_RETURN_COORDINATE",
+          "title": "Detection Kind",
+          "type": "string"
+        },
+        "suspicious_speed_kmh": {
+          "minimum": 0.0,
+          "title": "Suspicious Speed Kmh",
+          "type": "number"
+        },
+        "minimum_jump_meters": {
+          "exclusiveMinimum": 0.0,
+          "title": "Minimum Jump Meters",
+          "type": "number"
+        },
+        "return_distance_meters": {
+          "minimum": 0.0,
+          "title": "Return Distance Meters",
+          "type": "number"
+        }
+      },
+      "required": [
+        "detection_kind",
+        "suspicious_speed_kmh",
+        "minimum_jump_meters",
+        "return_distance_meters"
+      ],
+      "title": "OutlierAttributes",
+      "type": "object"
+    },
+    "StopAttributes": {
+      "additionalProperties": false,
+      "properties": {
+        "observation_count": {
+          "minimum": 2,
+          "title": "Observation Count",
+          "type": "integer"
+        },
+        "center_latitude": {
+          "maximum": 90.0,
+          "minimum": -90.0,
+          "title": "Center Latitude",
+          "type": "number"
+        },
+        "center_longitude": {
+          "maximum": 180.0,
+          "minimum": -180.0,
+          "title": "Center Longitude",
+          "type": "number"
+        },
+        "maximum_deviation_meters": {
+          "minimum": 0.0,
+          "title": "Maximum Deviation Meters",
+          "type": "number"
+        },
+        "radius_meters": {
+          "exclusiveMinimum": 0.0,
+          "title": "Radius Meters",
+          "type": "number"
+        },
+        "left_boundary_uncertainty": {
+          "title": "Left Boundary Uncertainty",
+          "type": "boolean"
+        },
+        "right_boundary_uncertainty": {
+          "title": "Right Boundary Uncertainty",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "observation_count",
+        "center_latitude",
+        "center_longitude",
+        "maximum_deviation_meters",
+        "radius_meters",
+        "left_boundary_uncertainty",
+        "right_boundary_uncertainty"
+      ],
+      "title": "StopAttributes",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "event_id": {
+      "format": "uuid",
+      "title": "Event Id",
+      "type": "string"
+    },
+    "driver_id": {
+      "format": "uuid",
+      "title": "Driver Id",
+      "type": "string"
+    },
+    "event_type": {
+      "enum": [
+        "MOVEMENT",
+        "STOP",
+        "OBSERVATION_GAP",
+        "GPS_OUTLIER"
+      ],
+      "title": "Event Type",
+      "type": "string"
+    },
+    "started_at": {
+      "format": "date-time",
+      "title": "Started At",
+      "type": "string"
+    },
+    "ended_at": {
+      "format": "date-time",
+      "title": "Ended At",
+      "type": "string"
+    },
+    "duration_seconds": {
+      "minimum": 0.0,
+      "title": "Duration Seconds",
+      "type": "number"
+    },
+    "distance_meters": {
+      "anyOf": [
+        {
+          "minimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Distance Meters"
+    },
+    "start_latitude": {
+      "anyOf": [
+        {
+          "maximum": 90.0,
+          "minimum": -90.0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Start Latitude"
+    },
+    "start_longitude": {
+      "anyOf": [
+        {
+          "maximum": 180.0,
+          "minimum": -180.0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Start Longitude"
+    },
+    "end_latitude": {
+      "anyOf": [
+        {
+          "maximum": 90.0,
+          "minimum": -90.0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "End Latitude"
+    },
+    "end_longitude": {
+      "anyOf": [
+        {
+          "maximum": 180.0,
+          "minimum": -180.0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "End Longitude"
+    },
+    "evidence_quality": {
+      "$ref": "#/$defs/EvidenceQuality"
+    },
+    "attributes": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/MovementAttributes"
+        },
+        {
+          "$ref": "#/$defs/StopAttributes"
+        },
+        {
+          "$ref": "#/$defs/GapAttributes"
+        },
+        {
+          "$ref": "#/$defs/OutlierAttributes"
+        }
+      ],
+      "title": "Attributes"
+    },
+    "evidence": {
+      "items": {
+        "$ref": "#/$defs/EvidenceReference"
+      },
+      "title": "Evidence",
+      "type": "array"
+    },
+    "algorithm_id": {
+      "title": "Algorithm Id",
+      "type": "string"
+    },
+    "algorithm_version": {
+      "title": "Algorithm Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "event_id",
+    "driver_id",
+    "event_type",
+    "started_at",
+    "ended_at",
+    "duration_seconds",
+    "evidence_quality",
+    "attributes",
+    "evidence",
+    "algorithm_id",
+    "algorithm_version"
+  ],
+  "title": "AnalyzedEvent",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gps-track-rag.local/schemas/analyzed-event.schema.json"
+}

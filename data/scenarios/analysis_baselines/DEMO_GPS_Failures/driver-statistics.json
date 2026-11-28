@@ -1,0 +1,86 @@
+[
+  {
+    "accepted_observation_count": 1673,
+    "average_estimated_movement_speed_kmh": 64.65242254281507,
+    "driver_id": "413ca305-57e9-5c81-8475-023a5821d388",
+    "estimated_observed_movement_distance_meters": 796841.1078401958,
+    "gps_outlier_count": 0,
+    "historical_end_at": "2026-01-07T06:28:30Z",
+    "historical_start_at": "2026-01-05T00:00:30Z",
+    "invalid_observation_count": 0,
+    "maximum_reliable_interval_speed_kmh": 76.14548368576746,
+    "movement_segment_count": 33,
+    "observation_gap_count": 26,
+    "observation_gap_duration_seconds": 146700.0,
+    "observation_horizon_seconds": 196080.0,
+    "observation_interval_count": 1672,
+    "observed_movement_duration_seconds": 44370.0,
+    "observed_stop_duration_seconds": 4920.0,
+    "raw_observation_count": 1673,
+    "sampling_estimate": {
+      "interval_count": 1672,
+      "intervals_used": 1672,
+      "limitations": [
+        "Long missing-observation intervals may inflate the estimated cadence."
+      ],
+      "maximum_interval_seconds": 41430.0,
+      "median_interval_seconds": 30.0,
+      "minimum_interval_seconds": 30.0,
+      "quantiles_seconds": {
+        "p25": 30.0,
+        "p50": 30.0,
+        "p75": 30.0,
+        "p90": 30.0
+      },
+      "reliability": "HIGH",
+      "status": "ESTIMATED",
+      "variability_seconds": 0.0
+    },
+    "stop_count": 9,
+    "unknown_or_unreliable_duration_seconds": 90.0,
+    "unusable_interval_count": 26,
+    "usable_interval_count": 1646
+  },
+  {
+    "accepted_observation_count": 2745,
+    "average_estimated_movement_speed_kmh": 64.83780461724307,
+    "driver_id": "dfad307b-1895-5941-9ba9-b5fd36edd222",
+    "estimated_observed_movement_distance_meters": 672386.0443820931,
+    "gps_outlier_count": 0,
+    "historical_end_at": "2026-01-07T07:42:13Z",
+    "historical_start_at": "2026-01-05T00:00:30Z",
+    "invalid_observation_count": 0,
+    "maximum_reliable_interval_speed_kmh": 75.78993136856305,
+    "movement_segment_count": 29,
+    "observation_gap_count": 23,
+    "observation_gap_duration_seconds": 118890.0,
+    "observation_horizon_seconds": 200503.0,
+    "observation_interval_count": 2744,
+    "observed_movement_duration_seconds": 37333.0,
+    "observed_stop_duration_seconds": 44280.0,
+    "raw_observation_count": 2745,
+    "sampling_estimate": {
+      "interval_count": 2744,
+      "intervals_used": 2744,
+      "limitations": [
+        "Long missing-observation intervals may inflate the estimated cadence."
+      ],
+      "maximum_interval_seconds": 47820.0,
+      "median_interval_seconds": 30.0,
+      "minimum_interval_seconds": 13.0,
+      "quantiles_seconds": {
+        "p25": 30.0,
+        "p50": 30.0,
+        "p75": 30.0,
+        "p90": 30.0
+      },
+      "reliability": "HIGH",
+      "status": "ESTIMATED",
+      "variability_seconds": 0.0
+    },
+    "stop_count": 5,
+    "unknown_or_unreliable_duration_seconds": 0.0,
+    "unusable_interval_count": 23,
+    "usable_interval_count": 2721
+  }
+]

@@ -1,0 +1,50 @@
+{
+  "target_test_id": "11111111-1111-4111-8111-111111111111",
+  "start_at": "2026-01-05T00:00:00Z",
+  "timezone": "Asia/Almaty",
+  "driver_count": 10,
+  "gps_sampling_interval_seconds": 60,
+  "route": {"type": "PREDEFINED", "route_id": "astana-kazakhstan-grand-loop"},
+  "driving_profile": "MODERATE",
+  "custom_profile": null,
+  "driving_rest_policy": {
+    "max_continuous_driving_minutes": 270,
+    "minimum_break_minutes": 45,
+    "split_break_15_plus_30_minutes": false,
+    "standard_daily_driving_minutes": 540,
+    "extended_daily_driving_minutes": 600,
+    "max_extended_days_per_week": 2,
+    "weekly_driving_minutes": 3360,
+    "two_week_driving_minutes": 5400,
+    "regular_daily_rest_minutes": 660,
+    "split_daily_rest_180_plus_540_minutes": false,
+    "regular_weekly_rest_minutes": 2700,
+    "allow_reduced_weekly_rest": false,
+    "reduced_weekly_rest_minutes": 1440
+  },
+  "speed_limits": {
+    "motorway_kmh": 90,
+    "divided_road_kmh": 80,
+    "other_road_kmh": 70,
+    "urban_kmh": 50
+  },
+  "gps_failures": {
+    "frequency_per_driving_hour": 0.05,
+    "duration_seconds_min": 300,
+    "duration_seconds_max": 900
+  },
+  "speeding": {
+    "frequency_per_driving_hour": 0.2,
+    "duration_seconds_min": 300,
+    "duration_seconds_max": 900,
+    "magnitude_kmh": 10
+  },
+  "positioning_error": {
+    "horizontal_error_meters": 5,
+    "include_stationary_variation": true
+  },
+  "random_seed": 20260105,
+  "finish_condition": {"type": "END_OF_ROUTE"},
+  "generation_mode": "REPLACE",
+  "driver_overrides": []
+}

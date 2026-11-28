@@ -1,0 +1,60 @@
+{
+  "analyzer_version": "0.1.0",
+  "configuration_schema_version": "1.0.0",
+  "event_schema_version": "1.0.0",
+  "effective_analysis_configuration": {
+    "schema_version": "1.0.0",
+    "timezone": "Asia/Almaty",
+    "sampling": {
+      "method": "median"
+    },
+    "gap_detection": {
+      "minimum_gap_seconds": 180,
+      "median_interval_multiplier": 3.0
+    },
+    "stop_detection": {
+      "radius_meters": 50,
+      "minimum_duration_seconds": 300,
+      "minimum_observations": 3
+    },
+    "movement_detection": {
+      "minimum_speed_kmh": 5,
+      "minimum_duration_seconds": 60
+    },
+    "outlier_detection": {
+      "suspicious_speed_kmh": 150,
+      "minimum_jump_meters": 200,
+      "return_radius_meters": 100
+    }
+  },
+  "analysis_config_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+  "detector_versions": {
+    "sampling": {
+      "id": "median-positive-observation-interval",
+      "version": "1.0.0"
+    },
+    "gap": {
+      "id": "minimum-or-median-multiplier-gap",
+      "version": "1.0.0"
+    },
+    "outlier": {
+      "id": "isolated-return-coordinate-outlier",
+      "version": "1.0.0"
+    },
+    "stop": {
+      "id": "fixed-anchor-radius-stop",
+      "version": "1.0.0"
+    },
+    "movement": {
+      "id": "minimum-speed-contiguous-movement",
+      "version": "1.0.0"
+    }
+  },
+  "test_environment_id": null,
+  "dataset_revision": null,
+  "input_observations_checksum": "0000000000000000000000000000000000000000000000000000000000000000",
+  "semantic_result_checksum": "0000000000000000000000000000000000000000000000000000000000000000",
+  "execution_duration_seconds": 0,
+  "execution_started_at": "2026-01-01T00:00:00Z",
+  "execution_finished_at": "2026-01-01T00:00:00Z"
+}

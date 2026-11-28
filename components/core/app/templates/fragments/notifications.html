@@ -1,0 +1,7 @@
+{% if notice == "deleted" %}
+<div id="notification" class="notification notification-success" role="status" aria-live="polite">
+  <span>Test environment deleted.</span><button type="button" class="notification-close" aria-label="Dismiss notification">×</button>
+</div>
+{% else %}
+<div id="notification" class="notification-region" aria-live="polite"></div>
+{% endif %}

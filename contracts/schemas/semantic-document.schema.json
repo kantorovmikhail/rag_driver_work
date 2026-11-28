@@ -1,0 +1,259 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/schemas/semantic-document.schema.json",
+  "title": "SemanticDocument",
+  "type": "object",
+  "properties": {
+    "document_id": {"type": "string", "format": "uuid"},
+    "document_type": {
+      "type": "string",
+      "enum": [
+        "ATOMIC_EVENT",
+        "MOVEMENT_SEGMENT",
+        "STOP_EVENT",
+        "OBSERVATION_GAP",
+        "GPS_OUTLIER",
+        "MOVEMENT",
+        "STOP",
+        "GPS_OBSERVATION_GAP",
+        "POSSIBLE_SPEEDING",
+        "CITY_VISIT",
+        "GEOGRAPHIC_PLACE",
+        "CITY_PROXIMITY",
+        "TRIP_SUMMARY",
+        "INFERRED_TRIP_SUMMARY",
+        "DAILY_SUMMARY",
+        "DRIVER_PERIOD_SUMMARY"
+      ]
+    },
+    "event_type": {
+      "type": ["string", "null"],
+      "enum": [
+        "MOVEMENT",
+        "STOP",
+        "OBSERVATION_GAP",
+        "GPS_OUTLIER",
+        "POSSIBLE_SPEEDING",
+        "CITY_VISIT",
+        "CITY_PROXIMITY",
+        null
+      ]
+    },
+    "driver_id": {"type": "string", "format": "uuid"},
+    "driver_first_name": {"type": ["string", "null"]},
+    "driver_last_name": {"type": ["string", "null"]},
+    "driver_display_name": {"type": ["string", "null"]},
+    "driver_code": {"type": ["string", "null"], "pattern": "^DR-[0-9]{3,}$"},
+    "identity_fallback_used": {"type": "boolean"},
+    "title": {"type": "string", "minLength": 1},
+    "content": {"type": "string", "minLength": 1},
+    "language": {"type": "string", "const": "en"},
+    "provenance": {
+      "type": "object",
+      "properties": {
+        "test_environment_id": {"type": "string", "format": "uuid"},
+        "dataset_revision": {"type": "integer", "minimum": 0},
+        "raw_observation_checksum": {"$ref": "#/$defs/sha256"},
+        "driver_identity_snapshot_checksum": {"$ref": "#/$defs/sha256"},
+        "analysis_configuration_checksum": {"$ref": "#/$defs/sha256"},
+        "source_semantic_result_checksum": {"$ref": "#/$defs/sha256"},
+        "source_event_ids": {
+          "type": "array",
+          "items": {"type": "string", "format": "uuid"}
+        },
+        "source_trip_ids": {
+          "type": "array",
+          "items": {"type": "string", "format": "uuid"}
+        },
+        "source_summary_ids": {
+          "type": "array",
+          "items": {"type": "string", "format": "uuid"}
+        },
+        "source_interval_ids": {
+          "type": "array",
+          "items": {"type": "string"}
+        }
+      },
+      "required": [
+        "test_environment_id",
+        "dataset_revision",
+        "raw_observation_checksum",
+        "driver_identity_snapshot_checksum",
+        "analysis_configuration_checksum",
+        "source_semantic_result_checksum",
+        "source_event_ids",
+        "source_trip_ids",
+        "source_summary_ids",
+        "source_interval_ids"
+      ],
+      "additionalProperties": false
+    },
+    "metadata": {
+      "type": "object",
+      "properties": {
+        "driver_id": {"type": "string", "format": "uuid"},
+        "historical_start_at": {"type": ["string", "null"]},
+        "historical_end_at": {"type": ["string", "null"]},
+        "estimated_duration_seconds": {"type": ["number", "null"], "minimum": 0},
+        "estimated_distance_meters": {"type": ["number", "null"], "minimum": 0},
+        "estimated_speed_kmh": {"type": ["number", "null"], "minimum": 0},
+        "reference_speed_limit_kmh": {
+          "type": ["number", "null"],
+          "exclusiveMinimum": 0
+        },
+        "speed_limit_provenance": {
+          "type": "string",
+          "enum": ["OSM_EXPLICIT", "MODELED", "EDUCATIONAL_REFERENCE", "UNKNOWN"]
+        },
+        "match_quality": {
+          "type": ["string", "null"],
+          "enum": ["HIGH", "MEDIUM", "LOW", "UNMATCHED", null]
+        },
+        "geographic_provider_id": {"type": ["string", "null"]},
+        "geographic_provider_version": {"type": ["string", "null"]},
+        "geographic_enrichment_version": {"type": ["string", "null"]},
+        "osm_pbf_checksum": {
+          "oneOf": [
+            {"$ref": "#/$defs/sha256"},
+            {"type": "null"}
+          ]
+        },
+        "road_references": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/roadReference"}
+        },
+        "place": {
+          "oneOf": [
+            {"$ref": "#/$defs/placeReference"},
+            {"type": "null"}
+          ]
+        },
+        "evidence_limitations": {"type": "array", "items": {"type": "string"}},
+        "algorithm_versions": {
+          "type": "object",
+          "additionalProperties": {"type": "string"}
+        },
+        "chunking_strategy_id": {"type": "string"},
+        "chunking_strategy_version": {"type": "string"},
+        "hierarchy_level": {
+          "type": "string",
+          "enum": ["EVENT", "TRIP", "DAY", "DRIVER_PERIOD"]
+        },
+        "parent_document_ids": {
+          "type": "array",
+          "items": {"type": "string", "format": "uuid"}
+        },
+        "estimated_token_count": {"type": "integer", "minimum": 0},
+        "metrics": {
+          "type": "object",
+          "additionalProperties": {
+            "type": ["integer", "number", "string", "boolean", "null"]
+          }
+        }
+      },
+      "required": [
+        "driver_id",
+        "historical_start_at",
+        "historical_end_at",
+        "estimated_duration_seconds",
+        "estimated_distance_meters",
+        "estimated_speed_kmh",
+        "reference_speed_limit_kmh",
+        "speed_limit_provenance",
+        "match_quality",
+        "geographic_provider_id",
+        "geographic_provider_version",
+        "geographic_enrichment_version",
+        "osm_pbf_checksum",
+        "road_references",
+        "place",
+        "evidence_limitations",
+        "algorithm_versions",
+        "chunking_strategy_id",
+        "chunking_strategy_version",
+        "hierarchy_level",
+        "parent_document_ids",
+        "estimated_token_count",
+        "metrics"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "document_id",
+    "document_type",
+    "driver_id",
+    "identity_fallback_used",
+    "title",
+    "content",
+    "language",
+    "provenance",
+    "metadata"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "roadReference": {
+      "type": "object",
+      "properties": {
+        "way_id": {"type": "integer"},
+        "name": {"type": ["string", "null"]},
+        "road_class": {"type": ["string", "null"]},
+        "osm_highway": {"type": ["string", "null"]},
+        "explicit_speed_limit_kmh": {
+          "type": ["number", "null"],
+          "exclusiveMinimum": 0
+        },
+        "speed_limit_source": {
+          "type": "string",
+          "enum": ["OSM_EXPLICIT", "MODELED", "EDUCATIONAL_REFERENCE", "UNKNOWN"]
+        },
+        "raw_maxspeed": {"type": ["string", "null"]},
+        "modeled_speed_kmh": {"type": ["number", "null"], "exclusiveMinimum": 0},
+        "valhalla_speed_limit_kmh": {
+          "type": ["number", "null"],
+          "exclusiveMinimum": 0
+        }
+      },
+      "required": [
+        "way_id",
+        "name",
+        "road_class",
+        "osm_highway",
+        "explicit_speed_limit_kmh",
+        "speed_limit_source",
+        "raw_maxspeed",
+        "modeled_speed_kmh",
+        "valhalla_speed_limit_kmh"
+      ],
+      "additionalProperties": false
+    },
+    "placeReference": {
+      "type": "object",
+      "properties": {
+        "osm_node_id": {"type": "integer"},
+        "osm_relation_id": {"type": ["integer", "null"]},
+        "evidence_type": {
+          "type": "string",
+          "enum": ["SETTLEMENT_NODE_PROXIMITY", "OSM_ADMIN_BOUNDARY"]
+        },
+        "name": {"type": "string", "minLength": 1},
+        "place_type": {"type": "string"},
+        "latitude": {"type": "number"},
+        "longitude": {"type": "number"},
+        "distance_meters": {"type": "number", "minimum": 0}
+      },
+      "required": [
+        "osm_node_id",
+        "osm_relation_id",
+        "evidence_type",
+        "name",
+        "place_type",
+        "latitude",
+        "longitude",
+        "distance_meters"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

@@ -1,0 +1,387 @@
+{% extends "base.html" %}
+{% import "labels.html" as ui %}
+
+{% block title %}RAG Assistant — GPS Track RAG{% endblock %}
+
+{% block content %}
+<header class="page-heading">
+  <div>
+    <span class="eyebrow">Evidence-grounded question answering</span>
+    <h1>RAG Assistant</h1>
+    <p>Ask a question about published GPS analysis documents. Answers may use the language of your question.</p>
+  </div>
+</header>
+
+<section class="card assistant-dataset-card">
+  <div>
+    <h2>Dataset</h2>
+    <p class="muted">Choose a ready dataset with a current published collection.</p>
+  </div>
+  <form method="get" action="/assistant" class="assistant-dataset-form" data-dataset-form>
+    <label class="field" for="test_id">
+      <span>Dataset</span>
+      <select id="test_id" name="test_id" required>
+        <option value="">Select a dataset</option>
+        {% for item in tests %}
+        <option value="{{ item.id }}" {% if selected_test_id == item.id|string %}selected{% endif %}>
+          {{ item.name }} — {{ ui.status(item.status) }} — revision {{ item.dataset_revision }}
+        </option>
+        {% endfor %}
+      </select>
+    </label>
+    <input type="hidden" name="question" value="{{ submitted.get('query', '') }}" data-question-transfer>
+    <button class="button button-secondary" type="submit">Open dataset</button>
+  </form>
+</section>
+
+<section class="card examples-card" aria-labelledby="examples-heading">
+  <div class="section-header">
+    <div>
+      <h2 id="examples-heading">Try an example question</h2>
+      <p class="muted">Examples use documents verified in the published demo collections.</p>
+    </div>
+  </div>
+  <div class="example-question-list">
+    {% for example in demo_questions %}
+    <button class="example-question" type="button" data-example-question="{{ example.question }}" data-test-id="{{ example.test_id }}">
+      <span>{{ example.dataset_name }}</span>{{ example.question }}
+    </button>
+    {% else %}
+    <p>No published demo datasets are available right now.</p>
+    {% endfor %}
+  </div>
+</section>
+
+{% if error_message and not selected_test %}
+<section class="card notice-card" role="alert"><h2>We could not prepare an answer</h2><p>{{ error_message }}</p></section>
+{% endif %}
+{% if selected_test %}
+<section class="page-heading assistant-selected-dataset">
+  <div>
+    <h2>{{ selected_test.name }}</h2>
+    <p>Dataset revision {{ selected_test.dataset_revision }} · {{ corpora|selectattr("corpus_valid")|map(attribute="document_count")|sum }} documents in current published collections</p>
+  </div>
+  <a class="button button-secondary" href="{{ analyzer_public_url }}/?test_id={{ selected_test.id }}">View analysis</a>
+</section>
+
+<section class="card assistant-question-card">
+  <form method="post" action="/ui/answers" class="assistant-form">
+    <input type="hidden" name="test_id" value="{{ selected_test.id }}">
+    <div class="field">
+      <label for="query">Your question</label>
+      <textarea id="query" name="query" class="question-input" rows="6" maxlength="4000" required placeholder="For example: What movement evidence is available for DR-001?">{{ submitted.get("query", "") }}</textarea>
+      <small>Ask about evidence in this dataset. The assistant will explain when the published documents do not provide enough information.</small>
+    </div>
+
+    {% if not assistant_source_options %}
+    <p class="selection-needed" role="status">No current published collection has a compatible ready vector index. <a href="/?test_id={{ selected_test.id }}">Review embedding indexes</a>.</p>
+    {% endif %}
+    <details class="advanced-settings" {% if assistant_source_options|length > 1 and not selected_source_option %}open{% endif %}>
+      <summary>Advanced settings</summary>
+      <p class="muted">The assistant automatically uses a current published collection and compatible ready index when there is exactly one option. Old or incompatible indexes are never selected.</p>
+      <label class="field" for="query_mode">
+        <span>Question processing</span>
+        <select id="query_mode" name="query_mode">
+          <option value="semantic" {% if submitted.get("query_mode", "semantic") == "semantic" %}selected{% endif %}>Semantic search (recommended)</option>
+          <option value="advanced" {% if submitted.get("query_mode") == "advanced" %}selected{% endif %}>Deterministic interpretation and calculations</option>
+        </select>
+        <small>Advanced mode interprets supported phrases as filters and may use structured calculations.</small>
+      </label>
+      {% if assistant_source_options %}
+      <label class="field" for="source_selection">
+        <span>Document collection and vector index</span>
+        <select id="source_selection" name="source_selection" required>
+          <option value="">Choose a current search source</option>
+          {% for option in assistant_source_options %}
+          <option value="{{ option.value }}" {% if selected_source == option.value %}selected{% endif %}>{{ option.label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      {% if assistant_source_options|length > 1 and not selected_source_option %}
+      <p class="selection-needed" role="status">More than one current search source is available. Choose one here before asking.</p>
+      {% endif %}
+      {% if selected_source_option %}
+      <div class="settings-summary">
+        <p><strong>Embedding model:</strong> {{ selected_source_option.model_id }}</p>
+        <p><strong>LLM model:</strong> {{ configured_llm_model }} (server configured)</p>
+        <p><strong>Generation settings:</strong> temperature {{ configured_llm_temperature if configured_llm_temperature is not none else "not set" }}, maximum {{ configured_llm_max_output_tokens }} output tokens</p>
+        <details>
+          <summary>Technical source identifiers</summary>
+          <dl class="technical-grid">
+            <div><dt>Collection ID</dt><dd><code>{{ selected_source_option.corpus_id }}</code></dd></div>
+            <div><dt>Vector index ID</dt><dd><code>{{ selected_source_option.embedding_index_id }}</code></dd></div>
+          </dl>
+        </details>
+      </div>
+      {% endif %}
+      {% endif %}
+
+      <div class="form-grid">
+        <label class="field" for="top_k">
+          <span>Top-K</span>
+          <input id="top_k" name="top_k" type="number" min="1" max="100" value="{{ submitted.get('top_k', 5) }}" required>
+          <small>Maximum number of matching documents considered.</small>
+        </label>
+        <label class="field" for="driver_ids">
+          <span>Drivers (optional)</span>
+          <select id="driver_ids" name="driver_ids" multiple size="4">
+            {% for driver in drivers %}
+            <option value="{{ driver.driver_id }}" {% if driver.driver_id in submitted.get("driver_ids", []) %}selected{% endif %}>
+              {{ driver.display_name or "Unknown driver" }}{% if driver.driver_code %} · {{ driver.driver_code }}{% endif %}
+            </option>
+            {% endfor %}
+          </select>
+          <small>All drivers when none are selected. Select a driver to restrict the search.</small>
+        </label>
+        <label class="field" for="document_types">
+          <span>Document types (optional)</span>
+          <select id="document_types" name="document_types" multiple size="5">
+            {% for document_type in document_types %}
+            <option value="{{ document_type }}" {% if document_type in submitted.get("document_types", []) %}selected{% endif %}>{{ ui.document_type(document_type) }}</option>
+            {% endfor %}
+          </select>
+          <small>All document types when none are selected.</small>
+        </label>
+        <label class="field" for="evidence_qualities">
+          <span>Evidence reliability (optional)</span>
+          <select id="evidence_qualities" name="evidence_qualities" multiple size="4">
+            {% for quality in evidence_qualities %}
+            <option value="{{ quality }}" {% if quality in submitted.get("evidence_qualities", []) %}selected{% endif %}>{{ ui.quality(quality) }}</option>
+            {% endfor %}
+          </select>
+          <small>Any reliability level when none is selected.</small>
+        </label>
+      </div>
+
+      <fieldset class="date-filter">
+        <legend>Date range (Asia/Almaty, inclusive)</legend>
+        <label class="field" for="start_date"><span>From</span><input id="start_date" name="start_date" type="date" value="{{ submitted.get('start_date', '') }}"></label>
+        <label class="field" for="end_date"><span>Through</span><input id="end_date" name="end_date" type="date" value="{{ submitted.get('end_date', '') }}"></label>
+      </fieldset>
+      <p class="muted">Leave both dates empty for any date. In semantic mode, use these filters for exact dates and document types.</p>
+      <p class="muted">The selected LLM and generation parameters are managed by the server; request values cannot change provider credentials or endpoints.</p>
+    </details>
+
+    <button class="button button-primary ask-button" type="submit" {% if not assistant_source_options %}disabled{% endif %}>Ask Assistant</button>
+    <p class="assistant-loading" role="status" hidden>Generating answer...</p>
+  </form>
+</section>
+
+<div id="assistant-result" aria-live="polite">
+{% if error_message %}
+<section class="card notice-card" role="alert">
+  <h2>We could not prepare an answer</h2>
+  <p>{{ error_message }}</p>
+  {% if error_details %}
+  <details>
+    <summary>Technical error details</summary>
+    <pre>{{ error_details|tojson(indent=2) }}</pre>
+  </details>
+  {% endif %}
+</section>
+{% endif %}
+{% if result %}
+<section class="card answer-card">
+  <div class="section-header">
+    <div>
+      <span class="eyebrow">Assistant response</span>
+      <h2>Answer</h2>
+      <p>{{ ui.outcome(result.outcome) }}</p>
+    </div>
+    <span class="confidence-badge">{{ ui.quality(result.confidence) }} confidence</span>
+  </div>
+  <div class="answer-text">{{ result.answer|answer_markdown }}</div>
+
+  <section class="source-list" aria-labelledby="sources-heading">
+    <h3 id="sources-heading">Sources</h3>
+    {% if result.citations %}
+    <p>{% for citation in result.citations %}<a href="#source-{{ loop.index }}">{{ citation.citation_id }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</p>
+    {% for citation in result.citations %}
+    <details class="source-card" id="source-{{ loop.index }}">
+      <summary>{{ citation.citation_id }} · {% if citation.title %}{{ citation.title }}{% elif citation.source_type == "ANALYZER_EVENTS" %}Published Analyzer events{% elif citation.source_type == "PUBLISHED_ANALYZER_DOCUMENTS" %}Published Analyzer documents{% else %}{{ ui.document_type(citation.document_type) }}{% endif %}</summary>
+      <p>
+        {% if citation.driver_display_name %}{{ citation.driver_display_name }}{% endif %}
+        {% if citation.driver_code %}{% if citation.driver_display_name %} · {% endif %}{{ citation.driver_code }}{% endif %}
+        {% if citation.document_type %} · {{ ui.document_type(citation.document_type) }}{% endif %}
+        {% if citation.event_count is defined %} · {{ citation.event_count }} source records{% endif %}
+      </p>
+      {% if citation.content %}<blockquote>{{ citation.content }}</blockquote>{% endif %}
+      {% if citation.cosine_similarity is defined %}<p>Similarity: {{ "%.4f"|format(citation.cosine_similarity) }}</p>{% endif %}
+      <details>
+        <summary>Source technical details</summary>
+        <p>Reference {{ citation.citation_id }}</p>
+        {% if citation.document_id %}<p>Document ID: <code>{{ citation.document_id }}</code></p>{% endif %}
+        <pre>{{ citation|tojson(indent=2) }}</pre>
+      </details>
+    </details>
+    {% endfor %}
+    {% else %}
+    <p>No source documents were available for this answer.</p>
+    {% endif %}
+  </section>
+
+  {% if result.limitations %}
+  <section class="answer-limitations">
+    <h3>Limitations</h3>
+    <ul>{% for item in result.limitations %}<li>{{ item }}</li>{% endfor %}</ul>
+  </section>
+  {% endif %}
+
+  <details class="pipeline-details">
+    <summary>How this answer was generated</summary>
+    <ol class="pipeline-steps">
+      <li><strong>Your question</strong><p>{{ result.query }}</p></li>
+      <li>
+        <strong>Execution path</strong>
+        {% if result.diagnostics.execution_path == "structured_analyzer_calculation" %}
+        <p>A deterministic calculation used published Analyzer records. Query embedding, vector search, and LLM generation were not used.</p>
+        {% elif result.diagnostics.execution_path == "semantic_search_without_llm" %}
+        <p>The LLM was not called because no matching evidence was available. See the retrieval steps below.</p>
+        {% else %}
+        <p>Semantic search retrieved published evidence, which was supplied to the language model.</p>
+        {% endif %}
+      </li>
+      <li>
+        <strong>Query embedding</strong>
+        {% if result.diagnostics.execution_path != "structured_analyzer_calculation" and result.diagnostics.provider_usage.request_count_including_retries > 0 %}
+        <p>{{ result.embedding_index.model_id }} created the query embedding. Provider requests: {{ result.diagnostics.provider_usage.request_count_including_retries }}; reported tokens: {{ result.diagnostics.provider_usage.reported_tokens if result.diagnostics.provider_usage.reported_tokens is not none else "not reported" }}.</p>
+        {% elif result.diagnostics.execution_path == "structured_analyzer_calculation" %}
+        <p>Not used for this structured calculation.</p>
+        {% else %}
+        <p>{{ result.embedding_index.model_id }} was configured, but no embedding request was needed because no eligible documents were found.</p>
+        {% endif %}
+      </li>
+      <li>
+        <strong>Vector search</strong>
+        {% if result.diagnostics.execution_path == "structured_analyzer_calculation" %}
+        <p>Not used. Published Analyzer records were enumerated for the supported calculation.</p>
+        {% elif result.diagnostics.eligible_document_count == 0 %}
+        <p>No eligible documents matched the effective filters; vector search was skipped.</p>
+        {% else %}
+        <p>Exact cosine search returned {{ result.diagnostics.returned_document_count }} of {{ result.diagnostics.eligible_document_count }} eligible documents. Top-K was {{ submitted.get("top_k", 10) }}.</p>
+        {% endif %}
+      </li>
+      {% if result.diagnostics.retrieved_documents %}
+      <li>
+        <strong>Retrieved documents and similarity</strong>
+        {% for document in result.diagnostics.retrieved_documents %}
+        <details class="evidence-item">
+          <summary>
+            {{ document.rank }}. {{ ui.document_type(document.document_type) }}
+            {% if document.driver_display_name %} · {{ document.driver_display_name }}{% endif %}
+            {% if document.driver_code %} · {{ document.driver_code }}{% endif %}
+            · similarity {{ "%.4f"|format(document.cosine_similarity) }}
+          </summary>
+          <h4>{{ document.title }}</h4>
+          <p>{{ document.content }}</p>
+          <details><summary>Document ID</summary><code>{{ document.document_id }}</code></details>
+        </details>
+        {% endfor %}
+      </li>
+      {% else %}
+      <li><strong>Retrieved documents</strong><p>No vector-retrieved documents were used in this execution.</p></li>
+      {% endif %}
+      <li>
+        <strong>Context supplied to the LLM</strong>
+        {% set context_evidence = result.diagnostics.context.evidence or [] %}
+        {% if context_evidence %}
+        <p>{{ context_evidence|length }} evidence items were supplied ({{ result.diagnostics.context.context_token_count }} context tokens).</p>
+        {% for evidence in context_evidence %}
+        <details class="evidence-item">
+          <summary>{{ evidence.citation_id }} · {{ ui.document_type(evidence.document_type) }} · {{ evidence.driver_display_name or evidence.driver_code or "Driver not identified" }}</summary>
+          <h4>{{ evidence.title }}</h4>
+          <p>{{ evidence.content }}</p>
+          <details><summary>Full evidence supplied to the model</summary><pre>{{ evidence|tojson(indent=2) }}</pre></details>
+        </details>
+        {% endfor %}
+        {% elif result.diagnostics.execution_path == "structured_analyzer_calculation" %}
+        <p>No LLM context was built. The calculation used the published Analyzer source named in the citation.</p>
+        {% else %}
+        <p>No evidence context was sent to an LLM.</p>
+        {% endif %}
+      </li>
+      <li>
+        <strong>Language model and generated answer</strong>
+        {% if result.diagnostics.grounding_fallback %}
+        <p>{{ result.diagnostics.generation.actual_model_id or result.diagnostics.generation.requested_model_id }} was called, but its answer was rejected by the grounding check. The displayed answer is a deterministic evidence limitation.</p>
+        <p>Grounding diagnostic: {{ result.diagnostics.grounding_fallback.code }} — {{ result.diagnostics.grounding_fallback.message }}</p>
+        {% elif result.diagnostics.generation.provider_id %}
+        <p>{{ result.diagnostics.generation.actual_model_id or result.diagnostics.generation.requested_model_id }} generated this response.</p>
+        <blockquote>{{ result.answer }}</blockquote>
+        {% else %}
+        <p>No language model was used for this execution.</p>
+        {% endif %}
+      </li>
+      <li>
+        <strong>Source references</strong>
+        <p>{{ result.citations|length }} source references are attached to the answer.</p>
+      </li>
+      <li>
+        <strong>Usage and execution time</strong>
+        <p>
+          Embedding: {{ result.diagnostics.timing_ms.query_embedding }} ms;
+          vector search: {{ result.diagnostics.timing_ms.database_search }} ms;
+          answer total: {{ result.diagnostics.timing_ms.answer_total if result.diagnostics.timing_ms.answer_total is defined else result.diagnostics.timing_ms.total }} ms;
+          backend total: {{ result.diagnostics.timing_ms.total_backend if result.diagnostics.timing_ms.total_backend is defined else result.diagnostics.timing_ms.total }} ms.
+          Context construction: {{ result.diagnostics.timing_ms.context_construction or "n/a" }} ms;
+          local token counting: {{ result.diagnostics.timing_ms.local_token_counting or "n/a" }} ms;
+          LLM request: {{ result.diagnostics.timing_ms.llm_provider_request or "n/a" }} ms;
+          parsing/validation: {{ result.diagnostics.timing_ms.response_parsing_validation or "n/a" }} ms;
+          freshness revalidation: {{ result.diagnostics.timing_ms.freshness_revalidation or "n/a" }} ms;
+          history persistence: {{ result.diagnostics.timing_ms.answer_history_persistence or "n/a" }} ms.
+          {% if result.diagnostics.generation.input_tokens is not none %}
+          LLM tokens: {{ result.diagnostics.generation.input_tokens }} input / {{ result.diagnostics.generation.output_tokens }} output.
+          {% endif %}
+        </p>
+      </li>
+    </ol>
+    <details>
+      <summary>Request and source identifiers</summary>
+      <p>Request ID: <code>{{ result.request_id }}</code></p>
+      <p>Dataset ID: <code>{{ result.test_id }}</code></p>
+      <p>Collection ID: <code>{{ result.corpus.corpus_id }}</code></p>
+      <p>Vector index ID: <code>{{ result.embedding_index.embedding_index_id }}</code></p>
+    </details>
+  </details>
+</section>
+{% endif %}
+</div>
+
+<details class="card glossary-card">
+  <summary>Key RAG terms</summary>
+  <dl class="glossary-list">
+    <div><dt>Corpus / document collection</dt><dd>Published Analyzer documents available to search.</dd></div>
+    <div><dt>Chunk</dt><dd>A searchable piece of a longer record or summary.</dd></div>
+    <div><dt>Embedding</dt><dd>A numerical representation that helps compare meaning.</dd></div>
+    <div><dt>Vector index</dt><dd>Stored document embeddings used for similarity search.</dd></div>
+    <div><dt>Semantic search</dt><dd>Finding relevant documents by meaning rather than exact wording.</dd></div>
+    <div><dt>Cosine similarity</dt><dd>A score comparing the direction of two embeddings; higher scores are more similar.</dd></div>
+    <div><dt>Top-K</dt><dd>The maximum number of highest-ranked documents returned.</dd></div>
+    <div><dt>LLM</dt><dd>A large language model that writes an answer from the supplied evidence.</dd></div>
+    <div><dt>RAG</dt><dd>Retrieval-Augmented Generation: retrieve evidence, then generate an answer grounded in it.</dd></div>
+  </dl>
+</details>
+
+<section class="card history-card">
+  <div class="section-header"><h2>Recent answers</h2></div>
+  {% if history_items %}
+  <ul class="history-list">
+    {% for item in history_items %}
+    <li>
+      <time datetime="{{ item.created_at }}">{{ item.created_at|readable_timestamp }}</time>
+      <span>{{ ui.outcome(item.outcome) }}</span>
+      <p>{{ item.query }} · <a href="/api/v1/tests/{{ selected_test.id }}/answers/{{ item.answer_id }}">View saved answer</a></p>
+      <details><summary>Technical answer ID</summary><code>{{ item.answer_id }}</code></details>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p>No saved answers for this dataset yet.</p>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}
+
+{% block content_scripts %}
+<script defer src="/static/assistant.js?v=20261127-081"></script>
+{% endblock %}

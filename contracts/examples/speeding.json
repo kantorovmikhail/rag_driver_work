@@ -1,0 +1,54 @@
+{
+  "target_test_id": "33333333-3333-4333-8333-333333333333",
+  "start_at": "2026-03-01T00:00:00Z",
+  "timezone": "Asia/Almaty",
+  "driver_count": 4,
+  "gps_sampling_interval_seconds": 120,
+  "route": {"type": "CUSTOM", "waypoints": [
+    {"name": "Astana", "latitude": 51.1694, "longitude": 71.4491},
+    {"name": "Karaganda", "latitude": 49.8047, "longitude": 73.1094},
+    {"name": "Almaty", "latitude": 43.2220, "longitude": 76.8512}
+  ]},
+  "driving_profile": "AGGRESSIVE",
+  "custom_profile": null,
+  "driving_rest_policy": {
+    "max_continuous_driving_minutes": 270,
+    "minimum_break_minutes": 45,
+    "split_break_15_plus_30_minutes": false,
+    "standard_daily_driving_minutes": 540,
+    "extended_daily_driving_minutes": 600,
+    "max_extended_days_per_week": 2,
+    "weekly_driving_minutes": 3360,
+    "two_week_driving_minutes": 5400,
+    "regular_daily_rest_minutes": 660,
+    "split_daily_rest_180_plus_540_minutes": false,
+    "regular_weekly_rest_minutes": 2700,
+    "allow_reduced_weekly_rest": false,
+    "reduced_weekly_rest_minutes": 1440
+  },
+  "speed_limits": {
+    "motorway_kmh": 90,
+    "divided_road_kmh": 80,
+    "other_road_kmh": 70,
+    "urban_kmh": 50
+  },
+  "gps_failures": {
+    "frequency_per_driving_hour": 0,
+    "duration_seconds_min": 0,
+    "duration_seconds_max": 0
+  },
+  "speeding": {
+    "frequency_per_driving_hour": 1.5,
+    "duration_seconds_min": 600,
+    "duration_seconds_max": 1200,
+    "magnitude_kmh": 20
+  },
+  "positioning_error": {
+    "horizontal_error_meters": 8,
+    "include_stationary_variation": true
+  },
+  "random_seed": 424344,
+  "finish_condition": {"type": "END_TIME", "end_at": "2026-03-15T00:00:00Z"},
+  "generation_mode": "REPLACE",
+  "driver_overrides": [{"driver_index": 0, "driving_profile": "CALM"}]
+}

@@ -1,0 +1,156 @@
+{
+  "configuration": {
+    "custom_profile": null,
+    "driver_count": 3,
+    "driver_overrides": [
+      {
+        "driver_index": 0,
+        "driving_profile": "CALM"
+      },
+      {
+        "driver_index": 1,
+        "driving_profile": "MODERATE"
+      },
+      {
+        "driver_index": 2,
+        "driving_profile": "AGGRESSIVE"
+      }
+    ],
+    "driving_profile": "MIXED",
+    "driving_rest_policy": {
+      "allow_reduced_weekly_rest": false,
+      "extended_daily_driving_minutes": 600,
+      "max_continuous_driving_minutes": 270,
+      "max_extended_days_per_week": 2,
+      "minimum_break_minutes": 45,
+      "reduced_weekly_rest_minutes": 1440,
+      "regular_daily_rest_minutes": 660,
+      "regular_weekly_rest_minutes": 2700,
+      "split_break_15_plus_30_minutes": false,
+      "split_daily_rest_180_plus_540_minutes": false,
+      "standard_daily_driving_minutes": 540,
+      "two_week_driving_minutes": 5400,
+      "weekly_driving_minutes": 3360
+    },
+    "finish_condition": {
+      "type": "END_OF_ROUTE"
+    },
+    "generation_mode": "REPLACE",
+    "gps_failures": {
+      "duration_seconds_max": 1800,
+      "duration_seconds_min": 600,
+      "frequency_per_driving_hour": 0.5
+    },
+    "gps_sampling_interval_seconds": 60,
+    "positioning_error": {
+      "horizontal_error_meters": 5,
+      "include_stationary_variation": true
+    },
+    "random_seed": 20260504,
+    "route": {
+      "route_id": "southern",
+      "type": "PREDEFINED"
+    },
+    "speed_limits": {
+      "divided_road_kmh": 80,
+      "motorway_kmh": 90,
+      "other_road_kmh": 70,
+      "urban_kmh": 50
+    },
+    "speeding": {
+      "duration_seconds_max": 900,
+      "duration_seconds_min": 300,
+      "frequency_per_driving_hour": 0.5,
+      "magnitude_kmh": 20
+    },
+    "start_at": "2026-01-05T00:00:00Z",
+    "target_test_id": "3844e05d-79bd-4a8e-bacc-797fbf48af15",
+    "timezone": "Asia/Almaty"
+  },
+  "dataset_revision": 1,
+  "effective_driver_profiles": [
+    "CALM",
+    "MODERATE",
+    "AGGRESSIVE"
+  ],
+  "historical_range": {
+    "end_at": "2026-01-13T04:23:33+05:00",
+    "start_at": "2026-01-05T05:00:00+05:00"
+  },
+  "job_id": "484619c5-a5dc-4c20-a213-40ae111f1fd4",
+  "job_status": "COMPLETED",
+  "map_dataset_checksum": "e7c331769d7d17ff7ecc1d6aa6033a6d6b2e592cbedc059bfc9e60659364aa21",
+  "map_dataset_identity": "geofabrik:kazakhstan",
+  "previous_jobs": [
+    {
+      "id": "865da267-bb73-4b0c-a8b2-1dc5365e3b6b",
+      "status": "FAILED"
+    }
+  ],
+  "random_seed": 20260504,
+  "result_summary": {
+    "dataset_revision": 1,
+    "driver_statistics": [
+      {
+        "completed": true,
+        "driver_id": "9aa6e8af-f5bc-51a5-9edf-c4cb06a7edf3",
+        "elapsed_seconds": 689013.0,
+        "end_at": "2026-01-13T04:23:33+05:00",
+        "observation_count": 7406,
+        "profile": "CALM",
+        "start_at": "2026-01-05T05:00:00+05:00"
+      },
+      {
+        "completed": true,
+        "driver_id": "9b297e0f-65b8-528d-80cd-0629f9f4d772",
+        "elapsed_seconds": 662112.0,
+        "end_at": "2026-01-12T20:55:12+05:00",
+        "observation_count": 10279,
+        "profile": "MODERATE",
+        "start_at": "2026-01-05T05:00:00+05:00"
+      },
+      {
+        "completed": true,
+        "driver_id": "82de2e77-9587-50c1-aab5-53030dc17f9f",
+        "elapsed_seconds": 654615.0,
+        "end_at": "2026-01-12T18:50:15+05:00",
+        "observation_count": 6069,
+        "profile": "AGGRESSIVE",
+        "start_at": "2026-01-05T05:00:00+05:00"
+      }
+    ],
+    "generated_driver_count": 3,
+    "gps_observation_count": 23754,
+    "ground_truth_event_count": 504,
+    "historical_end_at": "2026-01-13T04:23:33+05:00",
+    "historical_start_at": "2026-01-05T05:00:00+05:00",
+    "mode": "REPLACE",
+    "route_distance_meters": 4302548.953197507,
+    "route_snapshot_checksum": "92028edbbce06551b103ce33e5e607b7a37375902da6b511fc58282aa3b48983",
+    "simulation_version": "1.1.0",
+    "validation": {
+      "issues": [],
+      "valid": true
+    },
+    "warnings": [
+      "Driving/rest rules are educational simulation constraints, not certified legal compliance.",
+      "The simulator materializes observations; iterators wrap materialized tuples.",
+      "City classification remains heuristic."
+    ]
+  },
+  "route_id": "southern",
+  "route_snapshot_checksum": "92028edbbce06551b103ce33e5e607b7a37375902da6b511fc58282aa3b48983",
+  "scenario": "DEMO_Mixed",
+  "simulation_version": "1.1.0",
+  "statistics": {
+    "generation_runs": 1,
+    "ground_truth_events": 504,
+    "observations": 23754,
+    "users": 3
+  },
+  "test_id": "3844e05d-79bd-4a8e-bacc-797fbf48af15",
+  "validation": {
+    "issues": [],
+    "valid": true
+  }
+}

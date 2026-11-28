@@ -1,0 +1,18 @@
+schema_version: "1.0.0"
+timezone: Asia/Almaty
+sampling:
+  method: median
+gap_detection:
+  minimum_gap_seconds: 180
+  median_interval_multiplier: 3.0
+stop_detection:
+  radius_meters: 50
+  minimum_duration_seconds: 300
+  minimum_observations: 3
+movement_detection:
+  minimum_speed_kmh: 5
+  minimum_duration_seconds: 60
+outlier_detection:
+  suspicious_speed_kmh: 150
+  minimum_jump_meters: 200
+  return_radius_meters: 100

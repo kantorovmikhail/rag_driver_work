@@ -1,0 +1,483 @@
+{
+  "$defs": {
+    "AttributeProvenance": {
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "$ref": "#/$defs/AttributeSource"
+        },
+        "confidence": {
+          "default": 1.0,
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "explanation": {
+          "title": "Explanation",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source",
+        "explanation"
+      ],
+      "title": "AttributeProvenance",
+      "type": "object"
+    },
+    "AttributeSource": {
+      "enum": [
+        "PROVIDER",
+        "OSM_TAG",
+        "DERIVED",
+        "SIMULATION_DEFAULT",
+        "UNKNOWN"
+      ],
+      "title": "AttributeSource",
+      "type": "string"
+    },
+    "RoadAttribute": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "value": {
+          "title": "Value"
+        },
+        "provenance": {
+          "$ref": "#/$defs/AttributeProvenance"
+        }
+      },
+      "required": [
+        "name",
+        "value",
+        "provenance"
+      ],
+      "title": "RoadAttribute",
+      "type": "object"
+    },
+    "RoadClassification": {
+      "enum": [
+        "MOTORWAY",
+        "DIVIDED_ROAD",
+        "OTHER_ROAD",
+        "URBAN",
+        "UNKNOWN"
+      ],
+      "title": "RoadClassification",
+      "type": "string"
+    },
+    "RoadSegment": {
+      "additionalProperties": false,
+      "properties": {
+        "segment_id": {
+          "title": "Segment Id",
+          "type": "string"
+        },
+        "start_distance_meters": {
+          "minimum": 0.0,
+          "title": "Start Distance Meters",
+          "type": "number"
+        },
+        "end_distance_meters": {
+          "minimum": 0.0,
+          "title": "End Distance Meters",
+          "type": "number"
+        },
+        "geometry_index_start": {
+          "minimum": 0,
+          "title": "Geometry Index Start",
+          "type": "integer"
+        },
+        "geometry_index_end": {
+          "minimum": 0,
+          "title": "Geometry Index End",
+          "type": "integer"
+        },
+        "length_meters": {
+          "minimum": 0.0,
+          "title": "Length Meters",
+          "type": "number"
+        },
+        "original_provider_class": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Original Provider Class"
+        },
+        "normalized_class": {
+          "$ref": "#/$defs/RoadClassification"
+        },
+        "attributes": {
+          "additionalProperties": {
+            "$ref": "#/$defs/RoadAttribute"
+          },
+          "title": "Attributes",
+          "type": "object"
+        }
+      },
+      "required": [
+        "segment_id",
+        "start_distance_meters",
+        "end_distance_meters",
+        "geometry_index_start",
+        "geometry_index_end",
+        "length_meters",
+        "normalized_class"
+      ],
+      "title": "RoadSegment",
+      "type": "object"
+    },
+    "RouteGeometryPoint": {
+      "additionalProperties": false,
+      "properties": {
+        "latitude": {
+          "maximum": 90.0,
+          "minimum": -90.0,
+          "title": "Latitude",
+          "type": "number"
+        },
+        "longitude": {
+          "maximum": 180.0,
+          "minimum": -180.0,
+          "title": "Longitude",
+          "type": "number"
+        }
+      },
+      "required": [
+        "latitude",
+        "longitude"
+      ],
+      "title": "RouteGeometryPoint",
+      "type": "object"
+    },
+    "RouteLeg": {
+      "additionalProperties": false,
+      "properties": {
+        "leg_id": {
+          "title": "Leg Id",
+          "type": "string"
+        },
+        "start_waypoint_index": {
+          "minimum": 0,
+          "title": "Start Waypoint Index",
+          "type": "integer"
+        },
+        "end_waypoint_index": {
+          "minimum": 0,
+          "title": "End Waypoint Index",
+          "type": "integer"
+        },
+        "geometry_index_start": {
+          "minimum": 0,
+          "title": "Geometry Index Start",
+          "type": "integer"
+        },
+        "geometry_index_end": {
+          "minimum": 0,
+          "title": "Geometry Index End",
+          "type": "integer"
+        },
+        "start_distance_meters": {
+          "minimum": 0.0,
+          "title": "Start Distance Meters",
+          "type": "number"
+        },
+        "end_distance_meters": {
+          "minimum": 0.0,
+          "title": "End Distance Meters",
+          "type": "number"
+        }
+      },
+      "required": [
+        "leg_id",
+        "start_waypoint_index",
+        "end_waypoint_index",
+        "geometry_index_start",
+        "geometry_index_end",
+        "start_distance_meters",
+        "end_distance_meters"
+      ],
+      "title": "RouteLeg",
+      "type": "object"
+    },
+    "RouteValidationIssue": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "title": "Code",
+          "type": "string"
+        },
+        "message": {
+          "title": "Message",
+          "type": "string"
+        },
+        "severity": {
+          "title": "Severity",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "message",
+        "severity"
+      ],
+      "title": "RouteValidationIssue",
+      "type": "object"
+    },
+    "RouteValidationResult": {
+      "additionalProperties": false,
+      "properties": {
+        "valid": {
+          "title": "Valid",
+          "type": "boolean"
+        },
+        "issues": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/RouteValidationIssue"
+          },
+          "title": "Issues",
+          "type": "array"
+        }
+      },
+      "required": [
+        "valid"
+      ],
+      "title": "RouteValidationResult",
+      "type": "object"
+    },
+    "RoutingProviderMetadata": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "version": {
+          "title": "Version",
+          "type": "string"
+        },
+        "map_dataset_identity": {
+          "title": "Map Dataset Identity",
+          "type": "string"
+        },
+        "map_dataset_checksum": {
+          "title": "Map Dataset Checksum",
+          "type": "string"
+        },
+        "normalized_response_version": {
+          "default": "1",
+          "title": "Normalized Response Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "version",
+        "map_dataset_identity",
+        "map_dataset_checksum"
+      ],
+      "title": "RoutingProviderMetadata",
+      "type": "object"
+    },
+    "TruckRoutingConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "gross_vehicle_weight_tonnes": {
+          "default": 40.0,
+          "exclusiveMinimum": 0.0,
+          "title": "Gross Vehicle Weight Tonnes",
+          "type": "number"
+        },
+        "height_meters": {
+          "default": 4.0,
+          "exclusiveMinimum": 0.0,
+          "title": "Height Meters",
+          "type": "number"
+        },
+        "width_meters": {
+          "default": 2.55,
+          "exclusiveMinimum": 0.0,
+          "title": "Width Meters",
+          "type": "number"
+        },
+        "length_meters": {
+          "default": 18.75,
+          "exclusiveMinimum": 0.0,
+          "title": "Length Meters",
+          "type": "number"
+        },
+        "axle_load_tonnes": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": 11.5,
+          "title": "Axle Load Tonnes"
+        }
+      },
+      "title": "TruckRoutingConfig",
+      "type": "object"
+    },
+    "Waypoint": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "latitude": {
+          "maximum": 90.0,
+          "minimum": -90.0,
+          "title": "Latitude",
+          "type": "number"
+        },
+        "longitude": {
+          "maximum": 180.0,
+          "minimum": -180.0,
+          "title": "Longitude",
+          "type": "number"
+        },
+        "waypoint_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Waypoint Id"
+        }
+      },
+      "required": [
+        "name",
+        "latitude",
+        "longitude"
+      ],
+      "title": "Waypoint",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "snapshot_schema_version": {
+      "default": "1.0",
+      "title": "Snapshot Schema Version",
+      "type": "string"
+    },
+    "snapshot_id": {
+      "format": "uuid",
+      "title": "Snapshot Id",
+      "type": "string"
+    },
+    "route_name": {
+      "title": "Route Name",
+      "type": "string"
+    },
+    "waypoints": {
+      "items": {
+        "$ref": "#/$defs/Waypoint"
+      },
+      "title": "Waypoints",
+      "type": "array"
+    },
+    "truck_config": {
+      "$ref": "#/$defs/TruckRoutingConfig"
+    },
+    "provider": {
+      "$ref": "#/$defs/RoutingProviderMetadata"
+    },
+    "geometry": {
+      "items": {
+        "$ref": "#/$defs/RouteGeometryPoint"
+      },
+      "title": "Geometry",
+      "type": "array"
+    },
+    "legs": {
+      "items": {
+        "$ref": "#/$defs/RouteLeg"
+      },
+      "title": "Legs",
+      "type": "array"
+    },
+    "road_segments": {
+      "items": {
+        "$ref": "#/$defs/RoadSegment"
+      },
+      "title": "Road Segments",
+      "type": "array"
+    },
+    "cumulative_distances_meters": {
+      "items": {
+        "type": "number"
+      },
+      "title": "Cumulative Distances Meters",
+      "type": "array"
+    },
+    "total_distance_meters": {
+      "minimum": 0.0,
+      "title": "Total Distance Meters",
+      "type": "number"
+    },
+    "provider_estimated_duration_seconds": {
+      "anyOf": [
+        {
+          "minimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Provider Estimated Duration Seconds"
+    },
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "validation": {
+      "$ref": "#/$defs/RouteValidationResult"
+    },
+    "content_checksum": {
+      "default": "",
+      "title": "Content Checksum",
+      "type": "string"
+    }
+  },
+  "required": [
+    "snapshot_id",
+    "route_name",
+    "waypoints",
+    "truck_config",
+    "provider",
+    "geometry",
+    "legs",
+    "road_segments",
+    "cumulative_distances_meters",
+    "total_distance_meters",
+    "created_at",
+    "validation"
+  ],
+  "title": "RouteSnapshot",
+  "type": "object"
+}

@@ -1,0 +1,55 @@
+{% macro status(value, ready_label="Ready") -%}
+{% set labels = {
+  "BUILDING": "Building",
+  "CANCELLED": "Cancelled",
+  "CANCELLING": "Cancelling",
+  "COMPLETED": "Completed",
+  "FAILED": "Failed",
+  "PENDING": "Waiting",
+  "PUBLISHED": "Published",
+  "READY": ready_label,
+  "RUNNING": "Running",
+  "STALE": "Out of date"
+} -%}
+{{ labels.get(value, value.replace("_", " ")|title if value else "Unknown") }}
+{%- endmacro %}
+
+{% macro document_type(value) -%}
+{% set labels = {
+  "ATOMIC_EVENT": "Analyzed event",
+  "CITY_PROXIMITY": "Near a city",
+  "CITY_VISIT": "City visit",
+  "DAILY_SUMMARY": "Daily activity summary",
+  "DRIVER_PERIOD_SUMMARY": "Driver activity summary",
+  "GEOGRAPHIC_PLACE": "Place reference",
+  "GPS_OBSERVATION_GAP": "GPS signal gap",
+  "GPS_OUTLIER": "GPS anomaly",
+  "MOVEMENT": "Vehicle movement",
+  "MOVEMENT_SEGMENT": "Vehicle movement",
+  "OBSERVATION_GAP": "GPS signal gap",
+  "POSSIBLE_SPEEDING": "Possible speeding",
+  "STOP": "Vehicle stop",
+  "STOP_EVENT": "Vehicle stop",
+  "TRIP_SUMMARY": "Trip summary",
+  "INFERRED_TRIP_SUMMARY": "Trip summary"
+} -%}
+{{ labels.get(value, value.replace("_", " ")|title if value else "Unknown document type") }}
+{%- endmacro %}
+
+{% macro outcome(value) -%}
+{% set labels = {
+  "COMPLETED": "Answer generated",
+  "INSUFFICIENT_EVIDENCE": "Not enough evidence",
+  "NO_EVIDENCE": "No matching evidence"
+} -%}
+{{ labels.get(value, value.replace("_", " ")|title if value else "Not available") }}
+{%- endmacro %}
+
+{% macro quality(value) -%}
+{% set labels = {"HIGH": "High", "MEDIUM": "Medium", "LOW": "Low", "UNKNOWN": "Not rated"} -%}
+{{ labels.get(value, value.replace("_", " ")|title if value else "Not specified") }}
+{%- endmacro %}
+
+{% macro timestamp(value) -%}
+{% if value %}<time datetime="{{ value }}">{{ value|readable_timestamp }}</time>{% else %}Not available{% endif %}
+{%- endmacro %}

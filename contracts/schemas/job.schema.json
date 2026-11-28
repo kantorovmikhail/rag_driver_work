@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gps-track-rag.local/schemas/job.schema.json",
+  "title": "Job",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "component", "job_type", "status", "progress", "configuration", "cancellation_requested", "created_at"],
+  "properties": {
+    "id": {"type": "string", "format": "uuid"},
+    "test_id": {"type": ["string", "null"], "format": "uuid"},
+    "component": {"enum": ["core", "generator", "analyzer", "rag", "evaluation"]},
+    "job_type": {"type": "string", "minLength": 1, "maxLength": 64},
+    "status": {"enum": ["PENDING", "RUNNING", "CANCELLING", "COMPLETED", "FAILED", "CANCELLED"]},
+    "progress": {"type": "number", "minimum": 0, "maximum": 100},
+    "configuration": {"type": "object"},
+    "result": {
+      "type": ["object", "null"],
+      "properties": {
+        "driver_statistics": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "driver_id": {"type": "string", "format": "uuid"},
+              "first_name": {"type": ["string", "null"]},
+              "last_name": {"type": ["string", "null"]},
+              "display_name": {"type": "string"},
+              "driver_code": {"type": "string", "pattern": "^DR-[0-9]{3,}$"}
+            },
+            "additionalProperties": true
+          }
+        }
+      },
+      "additionalProperties": true
+    },
+    "error_details": {
+      "type": ["object", "null"],
+      "properties": {
+        "code": {"type": "string"},
+        "message": {"type": "string"},
+        "request_id": {"type": "string"},
+        "details": {
+          "type": "object",
+          "properties": {
+            "stage": {"type": "string"},
+            "job_id": {"type": "string", "format": "uuid"},
+            "test_environment_id": {"type": "string", "format": "uuid"},
+            "route_snapshot_id": {"type": "string", "format": "uuid"},
+            "route_snapshot_checksum": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+            "synthetic_driver_id": {"type": "string", "format": "uuid"},
+            "driver_display_name": {"type": "string"},
+            "driver_index": {"type": "integer", "minimum": 0},
+            "driving_profile": {"type": "string"},
+            "validation_rule": {"type": "string"},
+            "validation_code": {"type": "string"},
+            "validation_message": {"type": "string"},
+            "actual_value": {"type": "number"},
+            "expected_or_allowed_value": {"type": "number"},
+            "simulation_timestamp": {"type": "string", "format": "date-time"},
+            "requested_driver_count": {"type": "integer", "minimum": 0},
+            "completed_driver_count": {"type": "integer", "minimum": 0},
+            "incomplete_drivers": {"type": "array", "items": {"type": "object"}},
+            "validation_errors": {"type": "array", "items": {"type": "object"}},
+            "additional_validation_errors": {"type": "array", "items": {"type": "object"}}
+          },
+          "additionalProperties": true
+        }
+      }
+    },
+    "worker_id": {"type": ["string", "null"], "format": "uuid"},
+    "cancellation_requested": {"type": "boolean"},
+    "created_at": {"type": "string", "format": "date-time"},
+    "started_at": {"type": ["string", "null"], "format": "date-time"},
+    "finished_at": {"type": ["string", "null"], "format": "date-time"},
+    "heartbeat_at": {"type": ["string", "null"], "format": "date-time"}
+  }
+}

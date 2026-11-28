@@ -1,0 +1,127 @@
+{
+  "configuration": {
+    "custom_profile": null,
+    "driver_count": 2,
+    "driver_overrides": [],
+    "driving_profile": "MODERATE",
+    "driving_rest_policy": {
+      "allow_reduced_weekly_rest": false,
+      "extended_daily_driving_minutes": 600,
+      "max_continuous_driving_minutes": 270,
+      "max_extended_days_per_week": 2,
+      "minimum_break_minutes": 45,
+      "reduced_weekly_rest_minutes": 1440,
+      "regular_daily_rest_minutes": 660,
+      "regular_weekly_rest_minutes": 2700,
+      "split_break_15_plus_30_minutes": false,
+      "split_daily_rest_180_plus_540_minutes": false,
+      "standard_daily_driving_minutes": 540,
+      "two_week_driving_minutes": 5400,
+      "weekly_driving_minutes": 3360
+    },
+    "finish_condition": {
+      "type": "END_OF_ROUTE"
+    },
+    "generation_mode": "REPLACE",
+    "gps_failures": {
+      "duration_seconds_max": 1800,
+      "duration_seconds_min": 600,
+      "frequency_per_driving_hour": 2.0
+    },
+    "gps_sampling_interval_seconds": 30,
+    "positioning_error": {
+      "horizontal_error_meters": 5,
+      "include_stationary_variation": true
+    },
+    "random_seed": 20260502,
+    "route": {
+      "route_id": "northern",
+      "type": "PREDEFINED"
+    },
+    "speed_limits": {
+      "divided_road_kmh": 80,
+      "motorway_kmh": 90,
+      "other_road_kmh": 70,
+      "urban_kmh": 50
+    },
+    "speeding": {
+      "duration_seconds_max": 1,
+      "duration_seconds_min": 1,
+      "frequency_per_driving_hour": 0.0,
+      "magnitude_kmh": 0
+    },
+    "start_at": "2026-01-05T00:00:00Z",
+    "target_test_id": "13b04aa9-3c9f-4310-b6c2-5f8e94bbee5a",
+    "timezone": "Asia/Almaty"
+  },
+  "dataset_revision": 1,
+  "effective_driver_profiles": [
+    "MODERATE",
+    "MODERATE"
+  ],
+  "historical_range": {
+    "end_at": "2026-01-07T12:42:13+05:00",
+    "start_at": "2026-01-05T05:00:00+05:00"
+  },
+  "job_id": "6d703a36-ee20-4c57-987c-a168c56d2bb5",
+  "job_status": "COMPLETED",
+  "map_dataset_checksum": "e7c331769d7d17ff7ecc1d6aa6033a6d6b2e592cbedc059bfc9e60659364aa21",
+  "map_dataset_identity": "geofabrik:kazakhstan",
+  "random_seed": 20260502,
+  "result_summary": {
+    "dataset_revision": 1,
+    "driver_statistics": [
+      {
+        "completed": true,
+        "driver_id": "413ca305-57e9-5c81-8475-023a5821d388",
+        "elapsed_seconds": 200302.0,
+        "end_at": "2026-01-07T12:38:22+05:00",
+        "observation_count": 1673,
+        "profile": "MODERATE",
+        "start_at": "2026-01-05T05:00:00+05:00"
+      },
+      {
+        "completed": true,
+        "driver_id": "dfad307b-1895-5941-9ba9-b5fd36edd222",
+        "elapsed_seconds": 200533.0,
+        "end_at": "2026-01-07T12:42:13+05:00",
+        "observation_count": 2745,
+        "profile": "MODERATE",
+        "start_at": "2026-01-05T05:00:00+05:00"
+      }
+    ],
+    "generated_driver_count": 2,
+    "gps_observation_count": 4418,
+    "ground_truth_event_count": 164,
+    "historical_end_at": "2026-01-07T12:42:13+05:00",
+    "historical_start_at": "2026-01-05T05:00:00+05:00",
+    "mode": "REPLACE",
+    "route_distance_meters": 1788082.4884080538,
+    "route_snapshot_checksum": "e2b6abef0c75b2d684f726b46cda7948ee05abd963db6b3b174379c0f4a9a9d4",
+    "simulation_version": "1.1.0",
+    "validation": {
+      "issues": [],
+      "valid": true
+    },
+    "warnings": [
+      "Driving/rest rules are educational simulation constraints, not certified legal compliance.",
+      "The simulator materializes observations; iterators wrap materialized tuples.",
+      "City classification remains heuristic."
+    ]
+  },
+  "route_id": "northern",
+  "route_snapshot_checksum": "e2b6abef0c75b2d684f726b46cda7948ee05abd963db6b3b174379c0f4a9a9d4",
+  "scenario": "DEMO_GPS_Failures",
+  "simulation_version": "1.1.0",
+  "statistics": {
+    "generation_runs": 1,
+    "ground_truth_events": 164,
+    "observations": 4418,
+    "users": 2
+  },
+  "test_id": "13b04aa9-3c9f-4310-b6c2-5f8e94bbee5a",
+  "validation": {
+    "issues": [],
+    "valid": true
+  }
+}
